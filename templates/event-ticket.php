@@ -17,8 +17,9 @@ $ticket    = isset( $ctx['ticket'] ) && is_array( $ctx['ticket'] ) ? $ctx['ticke
 
 get_header();
 ?>
-<main class="penalis-event-root">
-	<div class="pe-container pe-container--narrow">
+<div class="penalis-event-root">
+	<main id="primary" class="pe-container">
+		<div class="pe-narrow">
 		<nav class="pe-breadcrumb" aria-label="Navigasi">
 			<a href="<?php echo esc_url( Penalis_Event_Frontend::events_home_url() ); ?>">&larr; Semua Event Penalis</a>
 		</nav>
@@ -141,7 +142,8 @@ get_header();
 
 			<?php require PENALIS_EVENT_DIR . 'templates/partials/donation-modal.php'; ?>
 		<?php endif; ?>
-	</div>
-</main>
+		</div>
+	</main>
+</div>
 <?php
 get_footer();

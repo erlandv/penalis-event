@@ -16,8 +16,8 @@ $editions  = isset( $ctx['editions'] ) && is_array( $ctx['editions'] ) ? $ctx['e
 
 get_header();
 ?>
-<main class="penalis-event-root">
-	<div class="pe-container">
+<div class="penalis-event-root">
+	<main id="primary" class="pe-container">
 		<nav class="pe-breadcrumb" aria-label="Navigasi">
 			<a href="<?php echo esc_url( Penalis_Event_Frontend::events_home_url() ); ?>">&larr; Semua Event Penalis</a>
 		</nav>
@@ -90,7 +90,7 @@ get_header();
 				</div>
 			<?php endif; ?>
 		<?php endif; ?>
-	</div>
-</main>
+	</main>
+</div>
 <?php
 get_footer();

@@ -18,8 +18,8 @@ $series_list     = isset( $ctx['series_list'] ) && is_array( $ctx['series_list']
 
 get_header();
 ?>
-<main class="penalis-event-root">
-	<div class="pe-container">
+<div class="penalis-event-root">
+	<main id="primary" class="pe-container">
 		<header class="pe-hero">
 			<span class="pe-eyebrow">Agenda Luring Komunitas Penalis</span>
 			<h1 class="pe-hero__title">Event Penalis</h1>
@@ -162,7 +162,7 @@ get_header();
 				</div>
 			</section>
 		<?php endif; ?>
-	</div>
-</main>
+	</main>
+</div>
 <?php
 get_footer();

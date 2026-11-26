@@ -17,8 +17,8 @@ $settings  = Penalis_Event_Schema::settings();
 
 get_header();
 ?>
-<main class="penalis-event-root">
-	<div class="pe-container">
+<div class="penalis-event-root">
+	<main id="primary" class="pe-container">
 		<nav class="pe-breadcrumb" aria-label="Navigasi">
 			<a href="<?php echo esc_url( Penalis_Event_Frontend::events_home_url() ); ?>">Event Penalis</a>
 			<?php if ( $edition ) : ?>
@@ -232,7 +232,7 @@ get_header();
 				</aside>
 			</div>
 		<?php endif; ?>
-	</div>
-</main>
+	</main>
+</div>
 <?php
 get_footer();

@@ -15,8 +15,9 @@ $user      = wp_get_current_user();
 
 get_header();
 ?>
-<main class="penalis-event-root pe-root--senator">
-	<div class="pe-container pe-container--narrow">
+<div class="penalis-event-root pe-root--senator">
+	<main id="primary" class="pe-container">
+		<div class="pe-narrow">
 		<nav class="pe-breadcrumb" aria-label="Navigasi">
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=penalis-event' ) ); ?>">&larr; Kelola Event di WP Admin</a>
 			<span aria-hidden="true">&middot;</span>
@@ -83,7 +84,8 @@ get_header();
 
 			<script type="application/json" id="penalis-event-checkin-data"><?php echo wp_json_encode( $checkin_payload ); ?></script>
 		<?php endif; ?>
-	</div>
-</main>
+		</div>
+	</main>
+</div>
 <?php
 get_footer();
