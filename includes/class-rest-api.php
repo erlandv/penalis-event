@@ -1,0 +1,184 @@
+<?php
+/**
+ * REST API endpoints for public event registration and staff QR check-in.
+ *
+ * @package Penalis_Event
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Registers `/wp-json/penalis-event/v1/*` endpoints.
+ */
+final class Penalis_Event_Rest_Api {
+
+	public const NAMESPACE = 'penalis-event/v1';
+
+	/**
+	 * Register WordPress hooks.
+	 *
+	 * @return void
+	 */
+	public static function init() {
+		add_action( 'rest_api_init', array( __CLASS__, 'register_routes' ) );
+		add_filter( 'rest_post_dispatch', array( __CLASS__, 'add_nocache_headers' ), 10, 3 );
+	}
+
+	/**
+	 * Register plugin REST routes.
+	 *
+	 * @return void
+	 */
+	public static function register_routes() {
+		register_rest_route(
+			self::NAMESPACE,
+			'/register',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'handle_register' ),
+				'permission_callback' => '__return_true',
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/checkin',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( __CLASS__, 'handle_checkin' ),
+				'permission_callback' => array( __CLASS__, 'can_checkin' ),
+			)
+		);
+	}
+
+	/**
+	 * Ensure every Penalis Event REST response bypasses page/proxy caches.
+	 *
+	 * @param WP_HTTP_Response $result  Response object.
+	 * @param WP_REST_Server   $server  Server instance.
+	 * @param WP_REST_Request  $request Request object.
+	 * @return WP_HTTP_Response
+	 */
+	public static function add_nocache_headers( $result, $server, $request ) {
+		if ( $request instanceof WP_REST_Request && 0 === strpos( (string) $request->get_route(), '/' . self::NAMESPACE . '/' ) ) {
+			if ( $result instanceof WP_HTTP_Response ) {
+				$result->header( 'Cache-Control', 'no-store, no-cache, must-revalidate, private' );
+				$result->header( 'Pragma', 'no-cache' );
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Permission callback for venue QR check-in endpoint.
+	 *
+	 * @return bool|WP_Error
+	 */
+	public static function can_checkin() {
+		if ( ! is_user_logged_in() || ! current_user_can( 'edit_others_posts' ) ) {
+			return new WP_Error(
+				'penalis_event_forbidden',
+				'Hanya tim panitia (Editor atau Administrator) yang dapat melakukan check-in.',
+				array( 'status' => is_user_logged_in() ? 403 : 401 )
+			);
+		}
+
+		return true;
+	}
+
+	/**
+	 * Handle `POST /penalis-event/v1/register`.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_register( WP_REST_Request $request ) {
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) || empty( $params ) ) {
+			$params = $request->get_body_params();
+		}
+		if ( ! is_array( $params ) ) {
+			$params = array();
+		}
+
+		// Silent honeypot rejection for automated bots.
+		$honeypot = trim( (string) ( $params['website'] ?? '' ) );
+		if ( '' !== $honeypot ) {
+			return new WP_Error(
+				'penalis_event_blocked',
+				'Permintaan tidak dapat diproses. Silakan muat ulang halaman dan coba lagi.',
+				array( 'status' => 400 )
+			);
+		}
+
+		// IP rate limit: 15 registration attempts per 10 minutes.
+		if ( ! Penalis_Event_Rate_Limiter::hit( 'register', 15, 600 ) ) {
+			return new WP_Error(
+				'penalis_event_rate_limited',
+				'Terlalu banyak percobaan pendaftaran dari jaringan ini. Silakan tunggu beberapa menit lalu coba lagi.',
+				array( 'status' => 429 )
+			);
+		}
+
+		$edition_id = isset( $params['edition_id'] ) ? absint( $params['edition_id'] ) : 0;
+		$result     = Penalis_Event_Repository::register_participant( $edition_id, $params );
+
+		if ( is_wp_error( $result ) ) {
+			$data   = $result->get_error_data();
+			$status = is_array( $data ) && isset( $data['status'] ) ? (int) $data['status'] : 400;
+			$body   = array(
+				'ok'      => false,
+				'code'    => $result->get_error_code(),
+				'message' => $result->get_error_message(),
+			);
+
+			if ( is_array( $data ) && isset( $data['field'] ) ) {
+				$body['field'] = (string) $data['field'];
+			}
+			if ( is_array( $data ) && isset( $data['ticketCode'] ) ) {
+				$body['ticketCode'] = (string) $data['ticketCode'];
+			}
+
+			return new WP_REST_Response( $body, $status );
+		}
+
+		return new WP_REST_Response(
+			array(
+				'ok'         => true,
+				'ticketCode' => $result['ticketCode'],
+				'ticketUrl'  => $result['ticketUrl'],
+			),
+			201
+		);
+	}
+
+	/**
+	 * Handle `POST /penalis-event/v1/checkin`.
+	 *
+	 * @param WP_REST_Request $request Incoming request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public static function handle_checkin( WP_REST_Request $request ) {
+		// Generous rate limit for fast venue scanning: 120 scans / minute / IP.
+		if ( ! Penalis_Event_Rate_Limiter::hit( 'checkin', 120, 60 ) ) {
+			return new WP_Error(
+				'penalis_event_rate_limited',
+				'Terlalu banyak permintaan scan dalam satu menit. Tunggu sebentar lalu lanjutkan.',
+				array( 'status' => 429 )
+			);
+		}
+
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) || empty( $params ) ) {
+			$params = $request->get_body_params();
+		}
+
+		$raw_input = isset( $params['token'] ) ? (string) $params['token'] : '';
+		$result    = Penalis_Event_Repository::checkin_by_token( $raw_input, get_current_user_id() );
+
+		return new WP_REST_Response( $result, 200 );
+	}
+}

@@ -1,0 +1,984 @@
+<?php
+/**
+ * Database repository with atomic registration and check-in concurrency guards.
+ *
+ * @package Penalis_Event
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Data access layer for event series, editions, and registrations.
+ */
+final class Penalis_Event_Repository {
+
+	/* =====================================================================
+	 * Event Series
+	 * ================================================================== */
+
+	/**
+	 * Fetch all event series ordered alphabetically.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function list_series() {
+		global $wpdb;
+		$table = Penalis_Event_Schema::series_table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY name ASC", ARRAY_A );
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Find one series by ID.
+	 *
+	 * @param int $series_id Series ID.
+	 * @return array<string,mixed>|null
+	 */
+	public static function get_series( $series_id ) {
+		global $wpdb;
+		$table = Penalis_Event_Schema::series_table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", (int) $series_id ), ARRAY_A );
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Find one series by slug.
+	 *
+	 * @param string $slug Series slug.
+	 * @return array<string,mixed>|null
+	 */
+	public static function get_series_by_slug( $slug ) {
+		global $wpdb;
+		$table = Penalis_Event_Schema::series_table();
+		$slug  = Penalis_Event_Policy::normalize_slug( $slug );
+		if ( '' === $slug ) {
+			return null;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE slug = %s", $slug ), ARRAY_A );
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Create or update an event series.
+	 *
+	 * @param array<string,mixed> $data Series fields (`id`, `name`, `slug`, `description`).
+	 * @return int|WP_Error Saved series ID or error.
+	 */
+	public static function save_series( array $data ) {
+		global $wpdb;
+		$table = Penalis_Event_Schema::series_table();
+		$id    = isset( $data['id'] ) ? max( 0, (int) $data['id'] ) : 0;
+		$name  = trim( sanitize_text_field( (string) ( $data['name'] ?? '' ) ) );
+		$slug  = Penalis_Event_Policy::normalize_slug( '' !== trim( (string) ( $data['slug'] ?? '' ) ) ? (string) $data['slug'] : $name );
+		$desc  = trim( sanitize_textarea_field( (string) ( $data['description'] ?? '' ) ) );
+
+		if ( '' === $name || '' === $slug ) {
+			return new WP_Error( 'invalid_series', 'Nama dan slug seri event wajib diisi.' );
+		}
+
+		$existing = self::get_series_by_slug( $slug );
+		if ( $existing && (int) $existing['id'] !== $id ) {
+			return new WP_Error( 'duplicate_slug', 'Slug seri event sudah digunakan. Pilih slug lain.' );
+		}
+
+		$now = gmdate( 'Y-m-d H:i:s' );
+		if ( $id > 0 ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$updated = $wpdb->update(
+				$table,
+				array(
+					'name'        => $name,
+					'slug'        => $slug,
+					'description' => $desc,
+					'updated_at'  => $now,
+				),
+				array( 'id' => $id ),
+				array( '%s', '%s', '%s', '%s' ),
+				array( '%d' )
+			);
+			return false === $updated ? new WP_Error( 'db_error', 'Gagal memperbarui seri event.' ) : $id;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$inserted = $wpdb->insert(
+			$table,
+			array(
+				'name'        => $name,
+				'slug'        => $slug,
+				'description' => $desc,
+				'created_at'  => $now,
+				'updated_at'  => $now,
+			),
+			array( '%s', '%s', '%s', '%s', '%s' )
+		);
+
+		return false === $inserted ? new WP_Error( 'db_error', 'Gagal membuat seri event baru.' ) : (int) $wpdb->insert_id;
+	}
+
+	/* =====================================================================
+	 * Event Editions (Fragmen)
+	 * ================================================================== */
+
+	/**
+	 * Fetch editions joined with their series info.
+	 *
+	 * @param array<string,mixed> $args Optional filters (`series_id`, `public_only`).
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function list_editions( array $args = array() ) {
+		global $wpdb;
+		$editions = Penalis_Event_Schema::editions_table();
+		$series   = Penalis_Event_Schema::series_table();
+		$where    = array( '1=1' );
+		$params   = array();
+
+		if ( ! empty( $args['series_id'] ) ) {
+			$where[]  = 'e.series_id = %d';
+			$params[] = (int) $args['series_id'];
+		}
+
+		if ( ! empty( $args['public_only'] ) ) {
+			$where[] = "e.status <> 'draft'";
+		}
+
+		$sql = "SELECT e.*, s.name AS series_name, s.slug AS series_slug
+			FROM {$editions} e
+			INNER JOIN {$series} s ON s.id = e.series_id
+			WHERE " . implode( ' AND ', $where ) . '
+			ORDER BY COALESCE(e.event_date, "9999-12-31") DESC, e.id DESC';
+
+		if ( ! empty( $params ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+			$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+			$rows = $wpdb->get_results( $sql, ARRAY_A );
+		}
+
+		return is_array( $rows ) ? array_map( array( __CLASS__, 'hydrate_edition' ), $rows ) : array();
+	}
+
+	/**
+	 * Get one edition by ID (joined with series).
+	 *
+	 * @param int $edition_id Edition ID.
+	 * @return array<string,mixed>|null
+	 */
+	public static function get_edition( $edition_id ) {
+		global $wpdb;
+		$editions = Penalis_Event_Schema::editions_table();
+		$series   = Penalis_Event_Schema::series_table();
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT e.*, s.name AS series_name, s.slug AS series_slug, s.description AS series_description
+				FROM {$editions} e
+				INNER JOIN {$series} s ON s.id = e.series_id
+				WHERE e.id = %d",
+				(int) $edition_id
+			),
+			ARRAY_A
+		);
+
+		return is_array( $row ) ? self::hydrate_edition( $row ) : null;
+	}
+
+	/**
+	 * Get one edition by series slug and edition slug.
+	 *
+	 * @param string $series_slug  Series slug.
+	 * @param string $edition_slug Edition slug.
+	 * @return array<string,mixed>|null
+	 */
+	public static function get_edition_by_slugs( $series_slug, $edition_slug ) {
+		global $wpdb;
+		$editions     = Penalis_Event_Schema::editions_table();
+		$series       = Penalis_Event_Schema::series_table();
+		$series_slug  = Penalis_Event_Policy::normalize_slug( $series_slug );
+		$edition_slug = Penalis_Event_Policy::normalize_slug( $edition_slug );
+
+		if ( '' === $series_slug || '' === $edition_slug ) {
+			return null;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT e.*, s.name AS series_name, s.slug AS series_slug, s.description AS series_description
+				FROM {$editions} e
+				INNER JOIN {$series} s ON s.id = e.series_id
+				WHERE s.slug = %s AND e.slug = %s",
+				$series_slug,
+				$edition_slug
+			),
+			ARRAY_A
+		);
+
+		return is_array( $row ) ? self::hydrate_edition( $row ) : null;
+	}
+
+	/**
+	 * Create or update an event edition.
+	 *
+	 * @param array<string,mixed> $data Edition fields.
+	 * @return int|WP_Error Saved edition ID or error.
+	 */
+	public static function save_edition( array $data ) {
+		global $wpdb;
+		$table     = Penalis_Event_Schema::editions_table();
+		$id        = isset( $data['id'] ) ? max( 0, (int) $data['id'] ) : 0;
+		$series_id = isset( $data['series_id'] ) ? max( 0, (int) $data['series_id'] ) : 0;
+		$name      = trim( sanitize_text_field( (string) ( $data['name'] ?? '' ) ) );
+		$slug      = Penalis_Event_Policy::normalize_slug( '' !== trim( (string) ( $data['slug'] ?? '' ) ) ? (string) $data['slug'] : $name );
+		$desc      = trim( wp_kses_post( (string) ( $data['description'] ?? '' ) ) );
+		$date      = trim( sanitize_text_field( (string) ( $data['event_date'] ?? '' ) ) );
+		$start     = substr( trim( sanitize_text_field( (string) ( $data['start_time'] ?? '' ) ) ), 0, 5 );
+		$end       = substr( trim( sanitize_text_field( (string) ( $data['end_time'] ?? '' ) ) ), 0, 5 );
+		$venue     = trim( sanitize_text_field( (string) ( $data['venue'] ?? '' ) ) );
+		$capacity  = max( 1, (int) ( $data['capacity'] ?? 50 ) );
+		$status    = sanitize_key( (string) ( $data['status'] ?? Penalis_Event_Policy::STATUS_DRAFT ) );
+		$cats      = Penalis_Event_Policy::parse_categories( $data['attendance_categories'] ?? array() );
+		$doc_url   = esc_url_raw( trim( (string) ( $data['documentation_url'] ?? '' ) ) );
+		$rev_url   = esc_url_raw( trim( (string) ( $data['review_url'] ?? '' ) ) );
+
+		if ( $series_id <= 0 || ! self::get_series( $series_id ) ) {
+			return new WP_Error( 'invalid_series', 'Pilih seri event yang valid.' );
+		}
+
+		if ( '' === $name || '' === $slug ) {
+			return new WP_Error( 'invalid_edition', 'Nama dan slug Fragmen wajib diisi.' );
+		}
+
+		if ( ! in_array( $status, Penalis_Event_Policy::edition_statuses(), true ) ) {
+			$status = Penalis_Event_Policy::STATUS_DRAFT;
+		}
+
+		if ( '' !== $date && 1 !== preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
+			return new WP_Error( 'invalid_date', 'Format tanggal acara tidak valid.' );
+		}
+
+		// Ensure slug uniqueness within the same series.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$dup_id = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM {$table} WHERE series_id = %d AND slug = %s AND id <> %d",
+				$series_id,
+				$slug,
+				$id
+			)
+		);
+		if ( $dup_id > 0 ) {
+			return new WP_Error( 'duplicate_slug', 'Slug Fragmen ini sudah dipakai dalam seri yang sama.' );
+		}
+
+		$now = gmdate( 'Y-m-d H:i:s' );
+
+		if ( $id > 0 ) {
+			$existing = self::get_edition( $id );
+			if ( ! $existing ) {
+				return new WP_Error( 'not_found', 'Edisi event tidak ditemukan.' );
+			}
+			if ( $capacity < (int) $existing['registration_count'] ) {
+				return new WP_Error(
+					'capacity_too_low',
+					sprintf( 'Kapasitas tidak boleh lebih kecil dari jumlah peserta terdaftar saat ini (%d).', (int) $existing['registration_count'] )
+				);
+			}
+
+			// If an open edition is edited down to current count, mark full.
+			if ( Penalis_Event_Policy::STATUS_OPEN === $status && (int) $existing['registration_count'] >= $capacity ) {
+				$status = Penalis_Event_Policy::STATUS_FULL;
+			}
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$updated = $wpdb->update(
+				$table,
+				array(
+					'series_id'             => $series_id,
+					'name'                  => $name,
+					'slug'                  => $slug,
+					'description'           => $desc,
+					'event_date'            => '' !== $date ? $date : null,
+					'start_time'            => '' !== $start ? $start : null,
+					'end_time'              => '' !== $end ? $end : null,
+					'venue'                 => $venue,
+					'capacity'              => $capacity,
+					'status'                => $status,
+					'attendance_categories' => wp_json_encode( $cats ),
+					'documentation_url'     => '' !== $doc_url ? $doc_url : null,
+					'review_url'            => '' !== $rev_url ? $rev_url : null,
+					'updated_at'            => $now,
+				),
+				array( 'id' => $id )
+			);
+
+			return false === $updated ? new WP_Error( 'db_error', 'Gagal memperbarui edisi event.' ) : $id;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$inserted = $wpdb->insert(
+			$table,
+			array(
+				'series_id'             => $series_id,
+				'name'                  => $name,
+				'slug'                  => $slug,
+				'description'           => $desc,
+				'event_date'            => '' !== $date ? $date : null,
+				'start_time'            => '' !== $start ? $start : null,
+				'end_time'              => '' !== $end ? $end : null,
+				'venue'                 => $venue,
+				'capacity'              => $capacity,
+				'registration_count'    => 0,
+				'status'                => $status,
+				'attendance_categories' => wp_json_encode( $cats ),
+				'documentation_url'     => '' !== $doc_url ? $doc_url : null,
+				'review_url'            => '' !== $rev_url ? $rev_url : null,
+				'created_at'            => $now,
+				'updated_at'            => $now,
+			)
+		);
+
+		return false === $inserted ? new WP_Error( 'db_error', 'Gagal membuat edisi event baru.' ) : (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * Quick-update the lifecycle status of an edition.
+	 *
+	 * @param int    $edition_id Edition ID.
+	 * @param string $status     Target status.
+	 * @return true|WP_Error
+	 */
+	public static function set_edition_status( $edition_id, $status ) {
+		global $wpdb;
+		$edition = self::get_edition( $edition_id );
+		if ( ! $edition ) {
+			return new WP_Error( 'not_found', 'Edisi event tidak ditemukan.' );
+		}
+
+		$status = sanitize_key( (string) $status );
+		if ( ! in_array( $status, Penalis_Event_Policy::edition_statuses(), true ) ) {
+			return new WP_Error( 'invalid_status', 'Status event tidak valid.' );
+		}
+
+		if ( Penalis_Event_Policy::STATUS_OPEN === $status && (int) $edition['registration_count'] >= (int) $edition['capacity'] ) {
+			return new WP_Error( 'edition_full', 'Kuota sudah penuh. Tambah kapasitas terlebih dahulu sebelum membuka pendaftaran kembali.' );
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->update(
+			Penalis_Event_Schema::editions_table(),
+			array(
+				'status'     => $status,
+				'updated_at' => gmdate( 'Y-m-d H:i:s' ),
+			),
+			array( 'id' => (int) $edition_id ),
+			array( '%s', '%s' ),
+			array( '%d' )
+		);
+
+		return true;
+	}
+
+	/* =====================================================================
+	 * Atomic Participant Registration & Venue Check-In
+	 * ================================================================== */
+
+	/**
+	 * Register a participant atomically with capacity and duplicate enforcement.
+	 *
+	 * Uses a per-edition MySQL advisory lock plus an InnoDB `FOR UPDATE` row
+	 * lock so two simultaneous last-slot submissions can never overbook capacity
+	 * or create two active registrations for the same phone number.
+	 *
+	 * @param int                 $edition_id Edition ID.
+	 * @param array<string,mixed> $input      Raw participant form input.
+	 * @return array<string,mixed>|WP_Error
+	 */
+	public static function register_participant( $edition_id, array $input ) {
+		global $wpdb;
+
+		$edition_id = max( 0, (int) $edition_id );
+		$name       = trim( sanitize_text_field( (string) ( $input['name'] ?? '' ) ) );
+		$raw_ig     = trim( sanitize_text_field( (string) ( $input['instagram'] ?? '' ) ) );
+		$norm_ig    = Penalis_Event_Policy::normalize_instagram( $raw_ig );
+		$raw_phone  = trim( sanitize_text_field( (string) ( $input['phone'] ?? '' ) ) );
+		$norm_phone = Penalis_Event_Policy::normalize_phone( $raw_phone );
+		$email      = trim( sanitize_email( (string) ( $input['email'] ?? '' ) ) );
+		$category   = trim( sanitize_text_field( (string) ( $input['attendance_category'] ?? '' ) ) );
+		$notes      = trim( sanitize_textarea_field( (string) ( $input['notes'] ?? '' ) ) );
+		$consent    = ! empty( $input['privacy_consent'] );
+
+		if ( $edition_id <= 0 ) {
+			return new WP_Error( 'not_found', 'Acara tidak ditemukan.', array( 'status' => 404 ) );
+		}
+		if ( '' === $name || strlen( $name ) < 2 || strlen( $name ) > 120 ) {
+			return new WP_Error( 'validation_error', 'Masukkan nama lengkap kamu (2–120 karakter).', array( 'status' => 422, 'field' => 'name' ) );
+		}
+		if ( ! Penalis_Event_Policy::is_valid_instagram( $norm_ig ) ) {
+			return new WP_Error( 'validation_error', 'Masukkan username Instagram yang valid (contoh: @penalis).', array( 'status' => 422, 'field' => 'instagram' ) );
+		}
+		if ( ! Penalis_Event_Policy::is_valid_phone( $norm_phone ) ) {
+			return new WP_Error( 'validation_error', 'Masukkan nomor HP/WhatsApp Indonesia yang valid (contoh: 08123456789).', array( 'status' => 422, 'field' => 'phone' ) );
+		}
+		if ( '' !== (string) ( $input['email'] ?? '' ) && ! is_email( $email ) ) {
+			return new WP_Error( 'validation_error', 'Format alamat email tidak valid.', array( 'status' => 422, 'field' => 'email' ) );
+		}
+		if ( ! $consent ) {
+			return new WP_Error( 'validation_error', 'Kamu harus menyetujui Kebijakan Privasi sebelum mendaftar.', array( 'status' => 422, 'field' => 'privacy_consent' ) );
+		}
+
+		$lock_name = 'penalis_event_reg_' . $edition_id;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$acquired = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock_name ) );
+		if ( 1 !== $acquired ) {
+			return new WP_Error( 'busy', 'Pendaftaran sedang padat. Silakan coba beberapa detik lagi.', array( 'status' => 503 ) );
+		}
+
+		$editions_table = Penalis_Event_Schema::editions_table();
+		$series_table   = Penalis_Event_Schema::series_table();
+		$regs_table     = Penalis_Event_Schema::registrations_table();
+
+		try {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query( 'START TRANSACTION' );
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$edition = $wpdb->get_row(
+				$wpdb->prepare(
+					"SELECT e.*, s.name AS series_name, s.slug AS series_slug
+					FROM {$editions_table} e
+					INNER JOIN {$series_table} s ON s.id = e.series_id
+					WHERE e.id = %d
+					FOR UPDATE",
+					$edition_id
+				),
+				ARRAY_A
+			);
+
+			if ( ! is_array( $edition ) ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( 'ROLLBACK' );
+				return new WP_Error( 'not_found', 'Acara tidak ditemukan.', array( 'status' => 404 ) );
+			}
+
+			if ( Penalis_Event_Policy::STATUS_OPEN !== (string) $edition['status'] ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( 'ROLLBACK' );
+				return new WP_Error( 'not_open', self::closed_status_message( (string) $edition['status'] ), array( 'status' => 409 ) );
+			}
+
+			$allowed_categories = Penalis_Event_Policy::parse_categories( $edition['attendance_categories'] );
+			if ( ! in_array( $category, $allowed_categories, true ) ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( 'ROLLBACK' );
+				return new WP_Error( 'validation_error', 'Pilih kategori kehadiran yang tersedia.', array( 'status' => 422, 'field' => 'attendance_category' ) );
+			}
+
+			// Duplicate check by canonical normalized phone within this edition.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$existing = $wpdb->get_row(
+				$wpdb->prepare(
+					"SELECT id, ticket_code, name, status FROM {$regs_table}
+					WHERE edition_id = %d AND normalized_phone = %s AND status IN ('confirmed', 'checked_in')
+					LIMIT 1",
+					$edition_id,
+					$norm_phone
+				),
+				ARRAY_A
+			);
+
+			if ( is_array( $existing ) ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( 'ROLLBACK' );
+				return new WP_Error(
+					'duplicate_registration',
+					sprintf(
+						'Nomor HP ini sudah terdaftar untuk acara ini (Kode Tiket: %s). Jika tiketmu hilang, tunjukkan nama dan nomor HP ke panitia saat registrasi ulang di lokasi.',
+						(string) $existing['ticket_code']
+					),
+					array(
+						'status'     => 409,
+						'ticketCode' => (string) $existing['ticket_code'],
+					)
+				);
+			}
+
+			$current_count = (int) $edition['registration_count'];
+			$capacity      = (int) $edition['capacity'];
+
+			if ( $current_count >= $capacity ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->update(
+					$editions_table,
+					array(
+						'status'     => Penalis_Event_Policy::STATUS_FULL,
+						'updated_at' => gmdate( 'Y-m-d H:i:s' ),
+					),
+					array( 'id' => $edition_id )
+				);
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( 'COMMIT' );
+				return new WP_Error( 'full', 'Maaf, kuota peserta untuk acara ini sudah penuh.', array( 'status' => 409 ) );
+			}
+
+			// Compute next sequence number for human-readable ticket code.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$total_rows  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$regs_table} WHERE edition_id = %d", $edition_id ) );
+			$seq         = $total_rows + 1;
+			$ticket_code = Penalis_Event_Policy::format_ticket_code( (string) $edition['series_name'], (string) $edition['slug'], $seq );
+
+			// Ensure ticket code is unique even if earlier rows existed.
+			while ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$regs_table} WHERE ticket_code = %s", $ticket_code ) ) > 0 ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				++$seq;
+				$ticket_code = Penalis_Event_Policy::format_ticket_code( (string) $edition['series_name'], (string) $edition['slug'], $seq );
+			}
+
+			$raw_token  = Penalis_Event_Policy::generate_ticket_token();
+			$token_hash = Penalis_Event_Policy::hash_ticket_token( $raw_token );
+			$now        = gmdate( 'Y-m-d H:i:s' );
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			$inserted = $wpdb->insert(
+				$regs_table,
+				array(
+					'edition_id'           => $edition_id,
+					'ticket_code'          => $ticket_code,
+					'ticket_token_hash'    => $token_hash,
+					'name'                 => $name,
+					'instagram'            => '@' . $norm_ig,
+					'normalized_instagram' => $norm_ig,
+					'email'                => '' !== $email ? $email : null,
+					'phone'                => $raw_phone,
+					'normalized_phone'     => $norm_phone,
+					'attendance_category'  => $category,
+					'notes'                => '' !== $notes ? $notes : null,
+					'status'               => Penalis_Event_Policy::REG_CONFIRMED,
+					'registered_at'        => $now,
+					'checked_in_at'        => null,
+					'checked_in_by'        => 0,
+					'created_at'           => $now,
+					'updated_at'           => $now,
+				)
+			);
+
+			if ( false === $inserted ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+				$wpdb->query( 'ROLLBACK' );
+				return new WP_Error( 'db_error', 'Gagal menyimpan pendaftaran. Silakan coba lagi.', array( 'status' => 500 ) );
+			}
+
+			$next_count  = $current_count + 1;
+			$next_status = $next_count >= $capacity ? Penalis_Event_Policy::STATUS_FULL : Penalis_Event_Policy::STATUS_OPEN;
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->update(
+				$editions_table,
+				array(
+					'registration_count' => $next_count,
+					'status'             => $next_status,
+					'updated_at'         => $now,
+				),
+				array( 'id' => $edition_id ),
+				array( '%d', '%s', '%s' ),
+				array( '%d' )
+			);
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query( 'COMMIT' );
+
+			return array(
+				'id'         => (int) $wpdb->insert_id,
+				'ticketCode' => $ticket_code,
+				'token'      => $raw_token,
+				'ticketUrl'  => Penalis_Event_Frontend::ticket_url( $raw_token ),
+			);
+		} catch ( Exception $e ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query( 'ROLLBACK' );
+			return new WP_Error( 'db_error', 'Terjadi kesalahan saat memproses pendaftaran.', array( 'status' => 500 ) );
+		} finally {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock_name ) );
+		}
+	}
+
+	/**
+	 * Safe minimal ticket lookup for the public `/event/t/<token>` page.
+	 *
+	 * Never returns phone number, email address, or personal notes.
+	 *
+	 * @param string $raw_token Raw bearer token.
+	 * @return array<string,mixed>|null
+	 */
+	public static function lookup_ticket_by_token( $raw_token ) {
+		global $wpdb;
+		$token = Penalis_Event_Policy::extract_token_from_input( $raw_token );
+		if ( '' === $token ) {
+			return null;
+		}
+
+		$hash     = Penalis_Event_Policy::hash_ticket_token( $token );
+		$regs     = Penalis_Event_Schema::registrations_table();
+		$editions = Penalis_Event_Schema::editions_table();
+		$series   = Penalis_Event_Schema::series_table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT r.ticket_code, r.name, r.instagram, r.attendance_category, r.status AS registration_status,
+					r.checked_in_at, r.registered_at,
+					e.name AS edition_name, e.slug AS edition_slug, e.event_date, e.start_time, e.end_time, e.venue, e.status AS edition_status,
+					s.name AS series_name, s.slug AS series_slug
+				FROM {$regs} r
+				INNER JOIN {$editions} e ON e.id = r.edition_id
+				INNER JOIN {$series} s ON s.id = e.series_id
+				WHERE r.ticket_token_hash = %s
+				LIMIT 1",
+				$hash
+			),
+			ARRAY_A
+		);
+
+		if ( ! is_array( $row ) || Penalis_Event_Policy::REG_DUPLICATE === (string) $row['registration_status'] ) {
+			return null;
+		}
+
+		return $row;
+	}
+
+	/**
+	 * Atomically check in a participant by raw token or ticket URL.
+	 *
+	 * @param string $raw_input Raw token or scanned QR URL.
+	 * @param int    $staff_id  Authenticated staff WP user ID.
+	 * @return array<string,mixed>
+	 */
+	public static function checkin_by_token( $raw_input, $staff_id ) {
+		global $wpdb;
+		$token = Penalis_Event_Policy::extract_token_from_input( $raw_input );
+		if ( '' === $token ) {
+			return array(
+				'ok'      => false,
+				'code'    => 'invalid',
+				'message' => 'Format QR / token tiket tidak valid.',
+			);
+		}
+
+		$hash     = Penalis_Event_Policy::hash_ticket_token( $token );
+		$regs     = Penalis_Event_Schema::registrations_table();
+		$editions = Penalis_Event_Schema::editions_table();
+		$series   = Penalis_Event_Schema::series_table();
+		$now      = gmdate( 'Y-m-d H:i:s' );
+
+		// Single atomic conditional UPDATE prevents double check-in under simultaneous scans.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$affected = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$regs}
+				SET status = %s, checked_in_at = %s, checked_in_by = %d, updated_at = %s
+				WHERE ticket_token_hash = %s AND status = %s AND checked_in_at IS NULL",
+				Penalis_Event_Policy::REG_CHECKED_IN,
+				$now,
+				(int) $staff_id,
+				$now,
+				$hash,
+				Penalis_Event_Policy::REG_CONFIRMED
+			)
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT r.id, r.ticket_code, r.name, r.instagram, r.attendance_category, r.status, r.checked_in_at,
+					e.name AS edition_name, s.name AS series_name
+				FROM {$regs} r
+				INNER JOIN {$editions} e ON e.id = r.edition_id
+				INNER JOIN {$series} s ON s.id = e.series_id
+				WHERE r.ticket_token_hash = %s
+				LIMIT 1",
+				$hash
+			),
+			ARRAY_A
+		);
+
+		if ( ! is_array( $row ) ) {
+			return array(
+				'ok'      => false,
+				'code'    => 'invalid',
+				'message' => 'Tiket tidak ditemukan atau tidak valid.',
+			);
+		}
+
+		$participant = array(
+			'name'               => (string) $row['name'],
+			'instagram'          => (string) $row['instagram'],
+			'attendanceCategory' => (string) $row['attendance_category'],
+			'ticketCode'         => (string) $row['ticket_code'],
+			'eventTitle'         => (string) $row['series_name'] . ' — ' . (string) $row['edition_name'],
+			'checkedInAt'        => (string) ( $row['checked_in_at'] ?? '' ),
+		);
+
+		if ( 1 === (int) $affected ) {
+			return array(
+				'ok'          => true,
+				'code'        => 'checked_in',
+				'message'     => 'Check-in berhasil! Peserta dipersilakan masuk.',
+				'participant' => $participant,
+			);
+		}
+
+		if ( Penalis_Event_Policy::REG_CHECKED_IN === (string) $row['status'] || ! empty( $row['checked_in_at'] ) ) {
+			return array(
+				'ok'          => false,
+				'code'        => 'already_checked_in',
+				'message'     => 'Tiket ini sudah pernah di-check-in sebelumnya.',
+				'participant' => $participant,
+			);
+		}
+
+		if ( Penalis_Event_Policy::REG_CANCELLED === (string) $row['status'] ) {
+			return array(
+				'ok'          => false,
+				'code'        => 'cancelled',
+				'message'     => 'Registrasi tiket ini telah dibatalkan.',
+				'participant' => $participant,
+			);
+		}
+
+		return array(
+			'ok'      => false,
+			'code'    => 'invalid',
+			'message' => 'Tiket tidak valid untuk check-in.',
+		);
+	}
+
+	/**
+	 * Manual check-in from wp-admin participant table (lost ticket fallback).
+	 *
+	 * @param int $registration_id Registration ID.
+	 * @param int $staff_id        Staff WP user ID.
+	 * @return true|WP_Error
+	 */
+	public static function manual_checkin( $registration_id, $staff_id ) {
+		global $wpdb;
+		$regs = Penalis_Event_Schema::registrations_table();
+		$now  = gmdate( 'Y-m-d H:i:s' );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$affected = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$regs}
+				SET status = %s, checked_in_at = %s, checked_in_by = %d, updated_at = %s
+				WHERE id = %d AND status = %s AND checked_in_at IS NULL",
+				Penalis_Event_Policy::REG_CHECKED_IN,
+				$now,
+				(int) $staff_id,
+				$now,
+				(int) $registration_id,
+				Penalis_Event_Policy::REG_CONFIRMED
+			)
+		);
+
+		if ( 1 !== (int) $affected ) {
+			return new WP_Error( 'cannot_checkin', 'Peserta tidak dapat di-check-in (mungkin sudah hadir atau dibatalkan).' );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Cancel a confirmed registration and release its capacity slot atomically.
+	 *
+	 * @param int $registration_id Registration ID.
+	 * @return true|WP_Error
+	 */
+	public static function cancel_registration( $registration_id ) {
+		global $wpdb;
+		$regs     = Penalis_Event_Schema::registrations_table();
+		$editions = Penalis_Event_Schema::editions_table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$reg = $wpdb->get_row( $wpdb->prepare( "SELECT id, edition_id, status FROM {$regs} WHERE id = %d", (int) $registration_id ), ARRAY_A );
+		if ( ! is_array( $reg ) ) {
+			return new WP_Error( 'not_found', 'Data peserta tidak ditemukan.' );
+		}
+
+		if ( ! in_array( (string) $reg['status'], array( Penalis_Event_Policy::REG_CONFIRMED, Penalis_Event_Policy::REG_CHECKED_IN ), true ) ) {
+			return new WP_Error( 'already_cancelled', 'Registrasi ini sudah dibatalkan.' );
+		}
+
+		$edition_id = (int) $reg['edition_id'];
+		$lock_name  = 'penalis_event_reg_' . $edition_id;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock_name ) );
+
+		try {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query( 'START TRANSACTION' );
+
+			$now = gmdate( 'Y-m-d H:i:s' );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->update(
+				$regs,
+				array(
+					'status'     => Penalis_Event_Policy::REG_CANCELLED,
+					'updated_at' => $now,
+				),
+				array( 'id' => (int) $registration_id )
+			);
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$active_count = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*) FROM {$regs} WHERE edition_id = %d AND status IN ('confirmed', 'checked_in')",
+					$edition_id
+				)
+			);
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->update(
+				$editions,
+				array(
+					'registration_count' => $active_count,
+					'updated_at'         => $now,
+				),
+				array( 'id' => $edition_id ),
+				array( '%d', '%s' ),
+				array( '%d' )
+			);
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->query( 'COMMIT' );
+			return true;
+		} finally {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock_name ) );
+		}
+	}
+
+	/**
+	 * Query participant registrations for an edition (for wp-admin table & CSV export).
+	 *
+	 * @param int                 $edition_id Edition ID.
+	 * @param array<string,mixed> $filters    Optional `search`, `status`, `category`.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function list_registrations( $edition_id, array $filters = array() ) {
+		global $wpdb;
+		$regs   = Penalis_Event_Schema::registrations_table();
+		$where  = array( 'edition_id = %d' );
+		$params = array( (int) $edition_id );
+
+		$status = isset( $filters['status'] ) ? sanitize_key( (string) $filters['status'] ) : '';
+		if ( '' !== $status && in_array( $status, array( 'confirmed', 'checked_in', 'cancelled' ), true ) ) {
+			$where[]  = 'status = %s';
+			$params[] = $status;
+		} else {
+			$where[] = "status <> 'duplicate'";
+		}
+
+		$category = isset( $filters['category'] ) ? trim( sanitize_text_field( (string) $filters['category'] ) ) : '';
+		if ( '' !== $category ) {
+			$where[]  = 'attendance_category = %s';
+			$params[] = $category;
+		}
+
+		$search = isset( $filters['search'] ) ? trim( sanitize_text_field( (string) $filters['search'] ) ) : '';
+		if ( '' !== $search ) {
+			$like       = '%' . $wpdb->esc_like( $search ) . '%';
+			$norm_phone = Penalis_Event_Policy::normalize_phone( $search );
+			$phone_like = '' !== $norm_phone ? '%' . $wpdb->esc_like( $norm_phone ) . '%' : $like;
+			$where[]    = '(name LIKE %s OR instagram LIKE %s OR phone LIKE %s OR normalized_phone LIKE %s OR ticket_code LIKE %s)';
+			$params[]   = $like;
+			$params[]   = $like;
+			$params[]   = $like;
+			$params[]   = $phone_like;
+			$params[]   = $like;
+		}
+
+		$sql = "SELECT * FROM {$regs} WHERE " . implode( ' AND ', $where ) . ' ORDER BY registered_at DESC, id DESC';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A );
+		return is_array( $rows ) ? $rows : array();
+	}
+
+	/**
+	 * Compute live stats for an edition (capacity, registered, checked_in, available).
+	 *
+	 * @param array<string,mixed> $edition Hydrated edition row.
+	 * @return array{capacity:int,registered:int,checked_in:int,available:int,cancelled:int}
+	 */
+	public static function edition_stats( array $edition ) {
+		global $wpdb;
+		$regs       = Penalis_Event_Schema::registrations_table();
+		$edition_id = (int) $edition['id'];
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT status, COUNT(*) AS cnt FROM {$regs} WHERE edition_id = %d GROUP BY status",
+				$edition_id
+			),
+			ARRAY_A
+		);
+
+		$by_status = array();
+		foreach ( (array) $rows as $row ) {
+			$by_status[ (string) $row['status'] ] = (int) $row['cnt'];
+		}
+
+		$confirmed  = (int) ( $by_status['confirmed'] ?? 0 );
+		$checked_in = (int) ( $by_status['checked_in'] ?? 0 );
+		$cancelled  = (int) ( $by_status['cancelled'] ?? 0 );
+		$registered = $confirmed + $checked_in;
+		$capacity   = (int) $edition['capacity'];
+
+		return array(
+			'capacity'   => $capacity,
+			'registered' => $registered,
+			'checked_in' => $checked_in,
+			'available'  => max( 0, $capacity - $registered ),
+			'cancelled'  => $cancelled,
+		);
+	}
+
+	/**
+	 * Hydrate JSON fields and integer types on an edition row.
+	 *
+	 * @param array<string,mixed> $row Raw DB row.
+	 * @return array<string,mixed>
+	 */
+	private static function hydrate_edition( array $row ) {
+		$row['id']                    = (int) $row['id'];
+		$row['series_id']             = (int) $row['series_id'];
+		$row['capacity']              = max( 1, (int) $row['capacity'] );
+		$row['registration_count']    = max( 0, (int) $row['registration_count'] );
+		$row['attendance_categories'] = Penalis_Event_Policy::parse_categories( $row['attendance_categories'] ?? '' );
+
+		return $row;
+	}
+
+	/**
+	 * Friendly Indonesian explanation when an edition is not open for registration.
+	 *
+	 * @param string $status Edition status.
+	 * @return string
+	 */
+	private static function closed_status_message( $status ) {
+		$messages = array(
+			Penalis_Event_Policy::STATUS_FULL      => 'Maaf, kuota peserta untuk acara ini sudah penuh.',
+			Penalis_Event_Policy::STATUS_CLOSED    => 'Pendaftaran untuk acara ini sedang ditutup.',
+			Penalis_Event_Policy::STATUS_UPCOMING  => 'Pendaftaran untuk acara ini belum dibuka.',
+			Penalis_Event_Policy::STATUS_FINISHED  => 'Acara ini sudah selesai dilaksanakan.',
+			Penalis_Event_Policy::STATUS_CANCELLED => 'Acara ini telah dibatalkan.',
+		);
+
+		return isset( $messages[ $status ] ) ? $messages[ $status ] : 'Pendaftaran tidak tersedia untuk acara ini.';
+	}
+}

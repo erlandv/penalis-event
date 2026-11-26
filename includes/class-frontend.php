@@ -1,0 +1,474 @@
+<?php
+/**
+ * Public URL router, rewrite rules, template loader, and Vite asset integration.
+ *
+ * Routes:
+ * - `/event/`                           -> Event directory (active + past)
+ * - `/event/<series-slug>/`             -> Series overview + editions
+ * - `/event/<series-slug>/<edition>/`   -> Edition detail + registration form
+ * - `/event/t/<token>/`                 -> Digital QR ticket (bearer credential)
+ * - `/event/check-in/`                  -> Staff-only QR check-in scanner
+ *
+ * @package Penalis_Event
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Handles all public `/event/*` routes inside the active WordPress theme.
+ */
+final class Penalis_Event_Frontend {
+
+	/**
+	 * Current resolved route context for templates and head tags.
+	 *
+	 * @var array<string,mixed>
+	 */
+	private static $context = array();
+
+	/**
+	 * Script handles that should be printed with `type="module"`.
+	 *
+	 * @var string[]
+	 */
+	private static $module_handles = array();
+
+	/**
+	 * Register WordPress hooks.
+	 *
+	 * @return void
+	 */
+	public static function init() {
+		add_action( 'init', array( __CLASS__, 'register_rewrite_rules' ) );
+		add_filter( 'query_vars', array( __CLASS__, 'register_query_vars' ) );
+		add_action( 'template_redirect', array( __CLASS__, 'resolve_route' ) );
+		add_filter( 'template_include', array( __CLASS__, 'select_template' ), 99 );
+		add_filter( 'document_title_parts', array( __CLASS__, 'filter_document_title' ), 20 );
+		add_action( 'wp_head', array( __CLASS__, 'render_meta_tags' ), 5 );
+		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
+		add_filter( 'script_loader_tag', array( __CLASS__, 'filter_module_script_tag' ), 10, 3 );
+		add_filter( 'body_class', array( __CLASS__, 'filter_body_class' ) );
+	}
+
+	/**
+	 * Register custom rewrite rules under `/event/...`.
+	 *
+	 * @return void
+	 */
+	public static function register_rewrite_rules() {
+		add_rewrite_rule( '^event/?$', 'index.php?penalis_event_route=home', 'top' );
+		add_rewrite_rule( '^event/check-in/?$', 'index.php?penalis_event_route=checkin', 'top' );
+		add_rewrite_rule( '^event/t/([a-fA-F0-9]{32,128})/?$', 'index.php?penalis_event_route=ticket&penalis_event_token=$matches[1]', 'top' );
+		add_rewrite_rule( '^event/([^/]+)/([^/]+)/?$', 'index.php?penalis_event_route=edition&penalis_event_series=$matches[1]&penalis_event_edition=$matches[2]', 'top' );
+		add_rewrite_rule( '^event/([^/]+)/?$', 'index.php?penalis_event_route=series&penalis_event_series=$matches[1]', 'top' );
+	}
+
+	/**
+	 * Register custom query variables.
+	 *
+	 * @param string[] $vars Existing query vars.
+	 * @return string[]
+	 */
+	public static function register_query_vars( $vars ) {
+		$vars[] = 'penalis_event_route';
+		$vars[] = 'penalis_event_series';
+		$vars[] = 'penalis_event_edition';
+		$vars[] = 'penalis_event_token';
+		return $vars;
+	}
+
+	/**
+	 * Resolve the current `/event/*` request, enforce auth/nocache, and populate template context.
+	 *
+	 * @return void
+	 */
+	public static function resolve_route() {
+		$route = sanitize_key( (string) get_query_var( 'penalis_event_route', '' ) );
+		if ( '' === $route ) {
+			return;
+		}
+
+		global $wp_query;
+		$wp_query->is_404  = false;
+		$wp_query->is_home = false;
+		$wp_query->is_page = true;
+
+		// Never serve stale full-page cache for dynamic event quotas, bearer tickets, or check-in.
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound
+		}
+
+		$context = array(
+			'route'        => $route,
+			'not_found'    => false,
+			'forbidden'    => false,
+			'page_title'   => 'Event Penalis',
+			'description'  => 'Daftar acara offline Komunitas Penalis. Gratis, terbuka untuk publik dengan registrasi.',
+			'canonical'    => self::events_home_url(),
+			'noindex'      => false,
+		);
+
+		switch ( $route ) {
+			case 'home':
+				$all_editions = Penalis_Event_Repository::list_editions( array( 'public_only' => true ) );
+				$active       = array();
+				$past         = array();
+
+				foreach ( $all_editions as $edition ) {
+					if ( in_array( $edition['status'], array( Penalis_Event_Policy::STATUS_FINISHED, Penalis_Event_Policy::STATUS_CANCELLED ), true ) ) {
+						$past[] = $edition;
+					} else {
+						$active[] = $edition;
+					}
+				}
+
+				$context['series_list']     = Penalis_Event_Repository::list_series();
+				$context['active_editions'] = $active;
+				$context['past_editions']   = $past;
+				status_header( 200 );
+				break;
+
+			case 'series':
+				$series_slug = (string) get_query_var( 'penalis_event_series', '' );
+				$series      = Penalis_Event_Repository::get_series_by_slug( $series_slug );
+
+				if ( ! $series ) {
+					$context['not_found']  = true;
+					$context['page_title'] = 'Seri Event Tidak Ditemukan';
+					status_header( 404 );
+					break;
+				}
+
+				$editions = Penalis_Event_Repository::list_editions(
+					array(
+						'series_id'   => (int) $series['id'],
+						'public_only' => true,
+					)
+				);
+
+				$context['series']      = $series;
+				$context['editions']    = $editions;
+				$context['page_title']  = (string) $series['name'] . ' — Event Penalis';
+				$context['description'] = ! empty( $series['description'] ) ? wp_strip_all_tags( (string) $series['description'] ) : $context['description'];
+				$context['canonical']   = self::series_url( (string) $series['slug'] );
+				status_header( 200 );
+				break;
+
+			case 'edition':
+				$series_slug  = (string) get_query_var( 'penalis_event_series', '' );
+				$edition_slug = (string) get_query_var( 'penalis_event_edition', '' );
+				$edition      = Penalis_Event_Repository::get_edition_by_slugs( $series_slug, $edition_slug );
+
+				if ( ! $edition || ( Penalis_Event_Policy::STATUS_DRAFT === $edition['status'] && ! current_user_can( 'edit_others_posts' ) ) ) {
+					$context['not_found']  = true;
+					$context['page_title'] = 'Acara Tidak Ditemukan';
+					status_header( 404 );
+					break;
+				}
+
+				nocache_headers();
+				$context['edition']     = $edition;
+				$context['stats']       = Penalis_Event_Repository::edition_stats( $edition );
+				$context['page_title']  = (string) $edition['series_name'] . ' — ' . (string) $edition['name'];
+				$context['description'] = ! empty( $edition['description'] )
+					? wp_trim_words( wp_strip_all_tags( (string) $edition['description'] ), 28 )
+					: $context['description'];
+				$context['canonical']   = self::edition_url( (string) $edition['series_slug'], (string) $edition['slug'] );
+				status_header( 200 );
+				break;
+
+			case 'ticket':
+				nocache_headers();
+				header( 'Cache-Control: no-store, no-cache, must-revalidate, private' );
+				$raw_token = (string) get_query_var( 'penalis_event_token', '' );
+				$ticket    = Penalis_Event_Repository::lookup_ticket_by_token( $raw_token );
+
+				$context['noindex']   = true;
+				$context['raw_token'] = $raw_token;
+
+				if ( ! $ticket ) {
+					$context['not_found']  = true;
+					$context['page_title'] = 'Tiket Tidak Ditemukan';
+					status_header( 404 );
+					break;
+				}
+
+				$context['ticket']     = $ticket;
+				$context['ticket_url'] = self::ticket_url( $raw_token );
+				$context['page_title'] = 'Tiket ' . (string) $ticket['ticket_code'] . ' — ' . (string) $ticket['series_name'];
+				status_header( 200 );
+				break;
+
+			case 'checkin':
+				nocache_headers();
+				header( 'Cache-Control: no-store, no-cache, must-revalidate, private' );
+				$context['noindex'] = true;
+
+				if ( ! is_user_logged_in() ) {
+					wp_safe_redirect( wp_login_url( self::checkin_url() ) );
+					exit;
+				}
+
+				if ( ! current_user_can( 'edit_others_posts' ) ) {
+					$context['forbidden']  = true;
+					$context['page_title'] = 'Akses Ditolak — Check-in Event';
+					status_header( 403 );
+					break;
+				}
+
+				$context['page_title'] = 'Scanner Check-in — Penalis Event';
+				$context['canonical']  = self::checkin_url();
+				status_header( 200 );
+				break;
+		}
+
+		self::$context = $context;
+	}
+
+	/**
+	 * Access resolved template context.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function context() {
+		return self::$context;
+	}
+
+	/**
+	 * Load the bundled plugin template when a Penalis Event route is active.
+	 *
+	 * @param string $template Resolved theme template.
+	 * @return string
+	 */
+	public static function select_template( $template ) {
+		if ( empty( self::$context['route'] ) ) {
+			return $template;
+		}
+
+		$map = array(
+			'home'    => 'templates/event-home.php',
+			'series'  => 'templates/event-series.php',
+			'edition' => 'templates/event-edition.php',
+			'ticket'  => 'templates/event-ticket.php',
+			'checkin' => 'templates/event-checkin.php',
+		);
+
+		$route = (string) self::$context['route'];
+		if ( isset( $map[ $route ] ) ) {
+			$file = PENALIS_EVENT_DIR . $map[ $route ];
+			if ( is_readable( $file ) ) {
+				return $file;
+			}
+		}
+
+		return $template;
+	}
+
+	/**
+	 * Override `<title>` parts for Penalis Event routes.
+	 *
+	 * @param array<string,string> $parts Title parts.
+	 * @return array<string,string>
+	 */
+	public static function filter_document_title( $parts ) {
+		if ( ! empty( self::$context['page_title'] ) ) {
+			$parts['title'] = (string) self::$context['page_title'];
+		}
+
+		return $parts;
+	}
+
+	/**
+	 * Print Open Graph, description, and `noindex` tags on Penalis Event routes.
+	 *
+	 * @return void
+	 */
+	public static function render_meta_tags() {
+		if ( empty( self::$context['route'] ) ) {
+			return;
+		}
+
+		if ( ! empty( self::$context['noindex'] ) ) {
+			echo '<meta name="robots" content="noindex, nofollow, noarchive">' . "\n";
+		}
+
+		$title = (string) ( self::$context['page_title'] ?? 'Event Penalis' );
+		$desc  = (string) ( self::$context['description'] ?? '' );
+		$url   = (string) ( self::$context['canonical'] ?? '' );
+
+		if ( '' !== $desc && empty( self::$context['noindex'] ) ) {
+			echo '<meta name="description" content="' . esc_attr( $desc ) . '">' . "\n";
+			echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
+			echo '<meta property="og:description" content="' . esc_attr( $desc ) . '">' . "\n";
+			echo '<meta property="og:type" content="website">' . "\n";
+			if ( '' !== $url ) {
+				echo '<meta property="og:url" content="' . esc_url( $url ) . '">' . "\n";
+			}
+		}
+	}
+
+	/**
+	 * Add scoping body classes on Penalis Event routes.
+	 *
+	 * @param string[] $classes Body classes.
+	 * @return string[]
+	 */
+	public static function filter_body_class( $classes ) {
+		if ( ! empty( self::$context['route'] ) ) {
+			$classes[] = 'penalis-event-page';
+			$classes[] = 'penalis-event-route-' . sanitize_html_class( (string) self::$context['route'] );
+		}
+
+		return $classes;
+	}
+
+	/**
+	 * Enqueue frontend CSS and route-specific scripts only on `/event/*` pages.
+	 *
+	 * @return void
+	 */
+	public static function enqueue_assets() {
+		if ( empty( self::$context['route'] ) ) {
+			return;
+		}
+
+		$css_path = PENALIS_EVENT_DIR . 'assets/css/frontend.css';
+		wp_enqueue_style(
+			'penalis-event-frontend',
+			PENALIS_EVENT_URL . 'assets/css/frontend.css',
+			array(),
+			is_readable( $css_path ) ? (string) filemtime( $css_path ) : PENALIS_EVENT_VERSION
+		);
+
+		$route = (string) self::$context['route'];
+
+		if ( in_array( $route, array( 'edition', 'ticket' ), true ) ) {
+			$reg_js = PENALIS_EVENT_DIR . 'assets/js/event-register.js';
+			wp_enqueue_script(
+				'penalis-event-register',
+				PENALIS_EVENT_URL . 'assets/js/event-register.js',
+				array(),
+				is_readable( $reg_js ) ? (string) filemtime( $reg_js ) : PENALIS_EVENT_VERSION,
+				true
+			);
+		}
+
+		if ( 'ticket' === $route && empty( self::$context['not_found'] ) ) {
+			self::enqueue_vite_entry( 'src/ticket.ts', 'penalis-event-ticket' );
+		}
+
+		if ( 'checkin' === $route && empty( self::$context['forbidden'] ) ) {
+			self::enqueue_vite_entry( 'src/checkin.ts', 'penalis-event-checkin' );
+		}
+	}
+
+	/**
+	 * Enqueue a built Vite ES module entry from `build/manifest.json`.
+	 *
+	 * @param string $entry  Entry key in manifest (`src/ticket.ts`, `src/checkin.ts`).
+	 * @param string $handle Script handle.
+	 * @return bool
+	 */
+	public static function enqueue_vite_entry( $entry, $handle ) {
+		$manifest_path = PENALIS_EVENT_DIR . 'build/manifest.json';
+		if ( ! is_readable( $manifest_path ) ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$manifest = json_decode( (string) file_get_contents( $manifest_path ), true );
+		if ( ! is_array( $manifest ) || empty( $manifest[ $entry ]['file'] ) ) {
+			return false;
+		}
+
+		$file_rel = ltrim( (string) $manifest[ $entry ]['file'], '/' );
+		$url      = PENALIS_EVENT_URL . 'build/' . $file_rel;
+
+		wp_enqueue_script( $handle, $url, array(), PENALIS_EVENT_VERSION, true );
+		self::$module_handles[] = $handle;
+
+		if ( ! empty( $manifest[ $entry ]['css'] ) && is_array( $manifest[ $entry ]['css'] ) ) {
+			foreach ( $manifest[ $entry ]['css'] as $idx => $css_rel ) {
+				wp_enqueue_style(
+					$handle . '-css-' . (int) $idx,
+					PENALIS_EVENT_URL . 'build/' . ltrim( (string) $css_rel, '/' ),
+					array(),
+					PENALIS_EVENT_VERSION
+				);
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Add `type="module"` to Vite bundle script tags.
+	 *
+	 * @param string $tag    HTML script tag.
+	 * @param string $handle Registered handle.
+	 * @param string $src    Script URL.
+	 * @return string
+	 */
+	public static function filter_module_script_tag( $tag, $handle, $src ) {
+		if ( in_array( $handle, self::$module_handles, true ) ) {
+			return '<script type="module" src="' . esc_url( $src ) . '" id="' . esc_attr( $handle ) . '-js"></script>' . "\n";
+		}
+
+		return $tag;
+	}
+
+	// -------------------------------------------------------------------------
+	// Canonical Public URL Helpers
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Base URL for `/event/`.
+	 *
+	 * @return string
+	 */
+	public static function events_home_url() {
+		return home_url( '/event/' );
+	}
+
+	/**
+	 * Public URL for a series (`/event/<series-slug>/`).
+	 *
+	 * @param string $series_slug Series slug.
+	 * @return string
+	 */
+	public static function series_url( $series_slug ) {
+		return home_url( '/event/' . rawurlencode( (string) $series_slug ) . '/' );
+	}
+
+	/**
+	 * Public URL for an edition (`/event/<series-slug>/<edition-slug>/`).
+	 *
+	 * @param string $series_slug  Series slug.
+	 * @param string $edition_slug Edition slug.
+	 * @return string
+	 */
+	public static function edition_url( $series_slug, $edition_slug ) {
+		return home_url( '/event/' . rawurlencode( (string) $series_slug ) . '/' . rawurlencode( (string) $edition_slug ) . '/' );
+	}
+
+	/**
+	 * Public bearer URL for a digital ticket (`/event/t/<token>/`).
+	 *
+	 * @param string $raw_token Raw ticket token.
+	 * @return string
+	 */
+	public static function ticket_url( $raw_token ) {
+		return home_url( '/event/t/' . rawurlencode( (string) $raw_token ) . '/' );
+	}
+
+	/**
+	 * Staff check-in scanner URL (`/event/check-in/`).
+	 *
+	 * @return string
+	 */
+	public static function checkin_url() {
+		return home_url( '/event/check-in/' );
+	}
+}
