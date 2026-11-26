@@ -1047,79 +1047,274 @@
 }
 
 /* Digital Ticket */
+.penalis-event-root .pe-ticket-stage {
+	padding: 0.25rem 0 0;
+}
+
 .penalis-event-root .pe-ticket-card {
+	width: 100%;
+	max-width: 420px;
+	margin: 0 auto;
 	background: var(--penalis-surface);
-	border: 1px solid var(--penalis-border);
-	border-radius: var(--penalis-radius);
-	box-shadow: var(--penalis-shadow);
+	border-radius: 20px;
+	box-shadow: 0 12px 34px rgba(17, 24, 39, 0.09), 0 2px 8px rgba(17, 24, 39, 0.05);
 	overflow: hidden;
 }
 
 .penalis-event-root .pe-ticket-card--cancelled {
-	opacity: 0.8;
+	opacity: 0.85;
 }
 
 .penalis-event-root .pe-ticket-card__header {
-	padding: 1.6rem 1.75rem 1.35rem;
-	background: linear-gradient(135deg, #1f1635 0%, #3b1d7a 100%);
-	color: #ffffff;
+	padding: 1.5rem 1.65rem 1.4rem;
+	background: linear-gradient(125deg, #f3ecff 0%, #ede9fe 52%, #fef3c7 100%);
+	border-bottom: 1px solid rgba(27, 31, 36, 0.06);
+	color: var(--penalis-text);
 }
 
 .penalis-event-root .pe-ticket-card__brand {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	justify-content: space-between;
 	gap: 0.75rem;
-	margin-bottom: 1.1rem;
+	margin-bottom: 1.15rem;
+}
+
+.penalis-event-root .pe-ticket-card__brand-mark {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.22rem;
 }
 
 .penalis-event-root .pe-ticket-card__logo {
-	height: 28px;
+	display: block;
+	height: 24px;
 	width: auto;
-	filter: brightness(0) invert(1);
 }
 
-.penalis-event-root .pe-ticket-card__series {
-	color: #d8b4fe;
-}
-
-.penalis-event-root h1.pe-ticket-card__title {
-	margin: 0;
-	font-size: clamp(1.35rem, 3vw, 1.75rem);
+.penalis-event-root .pe-ticket-card__subbrand {
+	font-size: 0.65rem;
 	font-weight: 700;
-	line-height: 1.25;
-	color: #ffffff;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--penalis-muted);
+	line-height: 1.2;
 }
 
-.penalis-event-root .pe-ticket-card__tear {
-	height: 0;
-	border-top: 2px dashed var(--penalis-border-hover);
-	margin: 0 1.25rem;
-}
-
-.penalis-event-root .pe-ticket-card__body {
-	padding: 1.6rem 1.75rem;
-	display: grid;
-	grid-template-columns: auto 1fr;
-	gap: 1.5rem;
+.penalis-event-root .pe-ticket-status {
+	display: inline-flex;
 	align-items: center;
+	gap: 0.4rem;
+	padding: 0.3rem 0.72rem;
+	border-radius: 9999px;
+	background: rgba(255, 255, 255, 0.85);
+	border: 1px solid rgba(27, 31, 36, 0.08);
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	line-height: 1.25;
+	color: var(--penalis-text);
+	flex-shrink: 0;
 }
 
-.penalis-event-root .pe-ticket-qr {
+.penalis-event-root .pe-ticket-status__dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 9999px;
+	background: var(--penalis-accent);
+	flex-shrink: 0;
+}
+
+.penalis-event-root .pe-ticket-status--confirmed {
+	color: var(--penalis-success);
+	border-color: rgba(22, 101, 52, 0.2);
+}
+
+.penalis-event-root .pe-ticket-status--confirmed .pe-ticket-status__dot {
+	background: #16a34a;
+}
+
+.penalis-event-root .pe-ticket-status--checked_in {
+	color: var(--penalis-senator-strong);
+	border-color: rgba(15, 118, 110, 0.24);
+}
+
+.penalis-event-root .pe-ticket-status--checked_in .pe-ticket-status__dot {
+	background: var(--penalis-senator-accent);
+}
+
+.penalis-event-root .pe-ticket-status--cancelled {
+	color: var(--penalis-danger);
+	border-color: rgba(153, 27, 27, 0.22);
+}
+
+.penalis-event-root .pe-ticket-status--cancelled .pe-ticket-status__dot {
+	background: #dc2626;
+}
+
+.penalis-event-root h1.pe-ticket-card__series-title {
+	margin: 0 0 0.25rem;
+	font-size: 1.4rem;
+	font-weight: 800;
+	line-height: 1.2;
+	color: var(--penalis-text);
+}
+
+.penalis-event-root .pe-ticket-card__edition {
+	margin: 0;
+	font-size: 0.92rem;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--penalis-muted);
+}
+
+/* Perforated tear strip with semicircular side cutouts */
+.penalis-event-root .pe-ticket-tear {
+	position: relative;
+	height: 24px;
+	display: flex;
+	align-items: center;
+	background: var(--penalis-surface);
+}
+
+.penalis-event-root .pe-ticket-tear::before,
+.penalis-event-root .pe-ticket-tear::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	width: 22px;
+	height: 22px;
+	border-radius: 9999px;
+	background: var(--penalis-surface);
+	transform: translateY(-50%);
+}
+
+.penalis-event-root .pe-ticket-tear::before {
+	left: -11px;
+	box-shadow: inset -2px 0 4px rgba(17, 24, 39, 0.09);
+}
+
+.penalis-event-root .pe-ticket-tear::after {
+	right: -11px;
+	box-shadow: inset 2px 0 4px rgba(17, 24, 39, 0.09);
+}
+
+.penalis-event-root .pe-ticket-tear__line {
+	display: block;
+	width: 100%;
+	height: 0;
+	margin: 0 18px;
+	border-top: 1.5px dashed #d8dee4;
+}
+
+/* Middle info section */
+.penalis-event-root .pe-ticket-card__info {
+	padding: 0.9rem 1.65rem 1.15rem;
+}
+
+.penalis-event-root .pe-ticket-label {
+	display: block;
+	margin: 0 0 0.2rem;
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	color: #8b949e;
+	line-height: 1.25;
+}
+
+.penalis-event-root .pe-ticket-attendee {
+	margin-bottom: 1.1rem;
+}
+
+.penalis-event-root .pe-ticket-attendee__name {
+	margin: 0;
+	font-size: 1.15rem;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--penalis-text);
+}
+
+.penalis-event-root .pe-ticket-attendee__handle {
+	margin: 0.15rem 0 0;
+	font-size: 0.86rem;
+	font-weight: 500;
+	color: var(--penalis-muted);
+	line-height: 1.35;
+}
+
+.penalis-event-root .pe-ticket-meta-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.95rem 1.2rem;
+	margin: 0;
+}
+
+.penalis-event-root .pe-ticket-meta-item {
+	min-width: 0;
+}
+
+.penalis-event-root .pe-ticket-meta-value {
+	margin: 0;
+	font-size: 0.875rem;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--penalis-text);
+	overflow-wrap: break-word;
+}
+
+/* Bottom QR stub */
+.penalis-event-root .pe-ticket-card__stub {
+	padding: 0.95rem 1.65rem 1.65rem;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 0.6rem;
-	padding: 0.85rem;
-	background: var(--penalis-surface-alt);
-	border: 1px solid var(--penalis-border);
-	border-radius: var(--penalis-radius-md);
 }
 
-.penalis-event-root .pe-ticket-qr canvas {
+.penalis-event-root .pe-ticket-qr-frame {
+	padding: 14px;
+	background: var(--penalis-surface);
+	border: 1px solid var(--penalis-border);
+	border-radius: 16px;
+	box-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
+}
+
+.penalis-event-root .pe-ticket-qr-frame canvas {
 	display: block;
-	width: 196px;
-	height: 196px;
+	width: 204px;
+	height: 204px;
+}
+
+.penalis-event-root .pe-ticket-scan-hint {
+	margin: 0.75rem 0 0;
+	font-size: 0.68rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: #8b949e;
+	text-align: center;
+}
+
+.penalis-event-root .pe-ticket-id-box {
+	width: 100%;
+	margin-top: 1.05rem;
+	padding: 0.72rem 1rem;
+	background: var(--penalis-fill);
+	border: 1px solid var(--penalis-border);
+	border-radius: var(--penalis-radius-md);
+	text-align: center;
+}
+
+.penalis-event-root .pe-ticket-id-box__label {
+	display: block;
+	font-size: 0.65rem;
+	font-weight: 700;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: #8b949e;
+	margin-bottom: 0.2rem;
 }
 
 .penalis-event-root .pe-ticket-code {
@@ -1127,45 +1322,49 @@
 	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 	font-size: 0.92rem;
 	font-weight: 700;
-	letter-spacing: 0.06em;
-	color: var(--penalis-text);
-}
-
-.penalis-event-root .pe-ticket-details {
-	display: grid;
-	gap: 0.65rem;
-	margin: 0;
-}
-
-.penalis-event-root .pe-ticket-details__row dt {
-	font-size: 0.74rem;
-	font-weight: 700;
-	text-transform: uppercase;
 	letter-spacing: 0.05em;
-	color: var(--penalis-muted);
-	margin: 0;
-}
-
-.penalis-event-root .pe-ticket-details__row dd {
-	margin: 0.1rem 0 0;
-	font-size: 0.96rem;
 	color: var(--penalis-text);
 }
 
-.penalis-event-root .pe-ticket-card__actions {
+/* External action bar & notice (outside the ticket silhouette) */
+.penalis-event-root .pe-ticket-actions-wrap {
+	margin-top: 1.5rem;
+	text-align: center;
+}
+
+.penalis-event-root .pe-ticket-actions {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
 	gap: 0.65rem;
-	padding: 0 1.75rem 1.4rem;
 }
 
 .penalis-event-root .pe-ticket-feedback {
-	margin: 0;
-	padding: 0 1.75rem 1.25rem;
+	margin: 0.65rem 0 0;
 	font-size: 0.86rem;
 	font-weight: 600;
 	color: var(--penalis-success);
-	min-height: 1.25rem;
+	text-align: center;
+}
+
+.penalis-event-root .pe-ticket-feedback:empty {
+	display: none;
+}
+
+.penalis-event-root .pe-ticket-notice {
+	width: 100%;
+	max-width: 420px;
+	margin: 1.25rem auto 0;
+	font-size: 0.875rem;
+}
+
+.penalis-event-root .pe-ticket-notice--top {
+	margin: 0 auto 1.25rem;
+}
+
+.penalis-event-root .pe-narrow .pe-donation-card {
+	margin-top: 2rem;
 }
 
 /* Check-in Scanner */
@@ -1331,23 +1530,28 @@
 }
 
 @media (max-width: 640px) {
-	.penalis-event-root .pe-ticket-card__header,
-	.penalis-event-root .pe-ticket-card__body {
-		padding: 1.25rem;
+	.penalis-event-root .pe-ticket-stage {
+		padding: 0;
 	}
 
-	.penalis-event-root .pe-ticket-card__actions,
-	.penalis-event-root .pe-ticket-feedback {
-		padding-left: 1.25rem;
-		padding-right: 1.25rem;
+	.penalis-event-root .pe-ticket-card__header {
+		padding: 1.3rem 1.25rem 1.2rem;
 	}
 
-	.penalis-event-root .pe-ticket-card__body {
-		grid-template-columns: 1fr;
-		justify-items: center;
+	.penalis-event-root .pe-ticket-card__info {
+		padding: 0.8rem 1.25rem 1rem;
 	}
 
-	.penalis-event-root .pe-ticket-details {
+	.penalis-event-root .pe-ticket-card__stub {
+		padding: 0.85rem 1.25rem 1.35rem;
+	}
+
+	.penalis-event-root .pe-ticket-actions {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.penalis-event-root .pe-ticket-actions .pe-btn {
 		width: 100%;
 	}
 

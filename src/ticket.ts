@@ -12,6 +12,7 @@ interface TicketPayload {
   timeLabel: string;
   venue: string;
   status: string;
+  statusLabel?: string;
   logoUrl: string;
 }
 
@@ -79,9 +80,46 @@ function drawWrappedText(
   return currentY;
 }
 
+function drawTearLine(
+  ctx: CanvasRenderingContext2D,
+  cardX: number,
+  cardW: number,
+  y: number,
+  notchRadius: number,
+  stageBg: string
+): void {
+  // Dashed perforation line
+  ctx.save();
+  ctx.strokeStyle = '#d8dee4';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.moveTo(cardX + notchRadius + 16, y);
+  ctx.lineTo(cardX + cardW - notchRadius - 16, y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Left semicircular cutout
+  ctx.fillStyle = stageBg;
+  ctx.beginPath();
+  ctx.arc(cardX, y, notchRadius, -Math.PI / 2, Math.PI / 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(17, 24, 39, 0.08)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Right semicircular cutout
+  ctx.beginPath();
+  ctx.arc(cardX + cardW, y, notchRadius, Math.PI / 2, (Math.PI * 3) / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 async function renderDownloadableTicket(data: TicketPayload): Promise<string> {
-  const width = 1080;
-  const height = 1350;
+  const width = 960;
+  const height = 1560;
+  const stageBg = '#f7f9f8';
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -90,161 +128,222 @@ async function renderDownloadableTicket(data: TicketPayload): Promise<string> {
     throw new Error('Canvas unavailable');
   }
 
-  // Outer warm paper background
-  ctx.fillStyle = '#f5f2ec';
+  // Outer light neutral Penalis stage background
+  ctx.fillStyle = stageBg;
   ctx.fillRect(0, 0, width, height);
 
-  // Main ticket card container
-  const cardX = 64;
+  // Main ticket card geometry
+  const cardX = 80;
   const cardY = 64;
-  const cardW = width - 128;
+  const cardW = width - 160;
   const cardH = height - 128;
-  const radius = 36;
+  const radius = 40;
+  const padX = 56;
+  const notchR = 24;
 
+  // Soft elevation shadow behind the ticket card
+  ctx.save();
+  ctx.shadowColor = 'rgba(17, 24, 39, 0.10)';
+  ctx.shadowBlur = 42;
+  ctx.shadowOffsetY = 16;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.roundRect(cardX, cardY, cardW, cardH, radius);
+  ctx.fill();
+  ctx.restore();
+
+  // Clip card interior
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(cardX, cardY, cardW, cardH, radius);
   ctx.clip();
 
-  // White body
+  // Crisp white ticket body
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(cardX, cardY, cardW, cardH);
 
-  // Top dark violet gradient header
-  const headerH = 310;
+  // Header matching `.penalis-profile-cover` gradient (125deg: #f3ecff -> #ede9fe -> #fef3c7)
+  const headerH = 286;
   const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + headerH);
-  grad.addColorStop(0, '#1f1635');
-  grad.addColorStop(1, '#4c1d95');
+  grad.addColorStop(0, '#f3ecff');
+  grad.addColorStop(0.52, '#ede9fe');
+  grad.addColorStop(1, '#fef3c7');
   ctx.fillStyle = grad;
   ctx.fillRect(cardX, cardY, cardW, headerH);
 
-  // Brand logo or wordmark
+  // Subtle bottom hairline under header
+  ctx.fillStyle = 'rgba(27, 31, 36, 0.06)';
+  ctx.fillRect(cardX, cardY + headerH - 2, cardW, 2);
+
+  // Natural gold Penalis brand wordmark + E-TICKET sub-label
   const logoImg = await loadImage(data.logoUrl);
   if (logoImg && logoImg.naturalWidth > 0) {
-    const logoH = 44;
+    const logoH = 42;
     const logoW = (logoImg.naturalWidth / logoImg.naturalHeight) * logoH;
-    const off = document.createElement('canvas');
-    off.width = Math.ceil(logoW);
-    off.height = logoH;
-    const octx = off.getContext('2d');
-    if (octx) {
-      octx.drawImage(logoImg, 0, 0, logoW, logoH);
-      octx.globalCompositeOperation = 'source-in';
-      octx.fillStyle = '#ffffff';
-      octx.fillRect(0, 0, logoW, logoH);
-      ctx.drawImage(off, cardX + 56, cardY + 48);
-    }
+    ctx.drawImage(logoImg, cardX + padX, cardY + 42, logoW, logoH);
   } else {
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 32px system-ui, -apple-system, sans-serif';
-    ctx.fillText('PENALIS', cardX + 56, cardY + 82);
+    ctx.fillStyle = '#d4a017';
+    ctx.font = '800 38px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Penalis', cardX + padX, cardY + 80);
   }
 
-  // E-ticket badge
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
-  ctx.beginPath();
-  ctx.roundRect(cardX + cardW - 220, cardY + 48, 164, 42, 21);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#5e6670';
   ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('E-TIKET RESMI', cardX + cardW - 138, cardY + 75);
-  ctx.textAlign = 'left';
+  ctx.fillText('E-TICKET', cardX + padX, cardY + 108);
 
-  // Series eyebrow & Edition title
-  ctx.fillStyle = '#d8b4fe';
-  ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText(data.seriesName.toUpperCase(), cardX + 56, cardY + 148);
+  // Frosted status badge top-right
+  const badgeText = (data.statusLabel || 'TIKET VALID').toUpperCase();
+  const isChecked = data.status === 'checked_in';
+  const isCancelled = data.status === 'cancelled';
+  const dotColor = isCancelled ? '#dc2626' : isChecked ? '#0f766e' : '#16a34a';
+  const textColor = isCancelled ? '#991b1b' : isChecked ? '#115e59' : '#166534';
+  const borderColor = isCancelled
+    ? 'rgba(153, 27, 27, 0.22)'
+    : isChecked
+      ? 'rgba(15, 118, 110, 0.24)'
+      : 'rgba(22, 101, 52, 0.22)';
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '800 42px system-ui, -apple-system, sans-serif';
-  drawWrappedText(ctx, data.editionName, cardX + 56, cardY + 204, cardW - 112, 52, 2);
+  ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+  const badgeTextW = ctx.measureText(badgeText).width;
+  const badgeW = Math.ceil(badgeTextW + 64);
+  const badgeH = 46;
+  const badgeX = cardX + cardW - padX - badgeW;
+  const badgeY = cardY + 42;
 
-  // Dashed divider
-  ctx.strokeStyle = '#d6cfc4';
-  ctx.lineWidth = 3;
-  ctx.setLineDash([12, 10]);
-  ctx.beginPath();
-  ctx.moveTo(cardX + 44, cardY + headerH + 34);
-  ctx.lineTo(cardX + cardW - 44, cardY + headerH + 34);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // QR Code centered
-  const qrCanvas = document.createElement('canvas');
-  await QRCode.toCanvas(qrCanvas, data.ticketUrl, {
-    width: 340,
-    margin: 2,
-    errorCorrectionLevel: 'M',
-    color: { dark: '#1c1917', light: '#ffffff' },
-  });
-
-  const qrBoxSize = 372;
-  const qrBoxX = cardX + (cardW - qrBoxSize) / 2;
-  const qrBoxY = cardY + headerH + 74;
-
-  ctx.fillStyle = '#fbfaf8';
-  ctx.strokeStyle = '#e5e0d8';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.strokeStyle = borderColor;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 24);
+  ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 23);
   ctx.fill();
   ctx.stroke();
-  ctx.drawImage(qrCanvas, qrBoxX + 16, qrBoxY + 16, 340, 340);
 
-  // Ticket code
-  ctx.fillStyle = '#1c1917';
-  ctx.font = '700 30px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText(data.ticketCode, cardX + cardW / 2, qrBoxY + qrBoxSize + 48);
-  ctx.textAlign = 'left';
+  ctx.fillStyle = dotColor;
+  ctx.beginPath();
+  ctx.arc(badgeX + 24, badgeY + badgeH / 2, 6, 0, Math.PI * 2);
+  ctx.fill();
 
-  // Participant & event details block
-  const infoStartY = qrBoxY + qrBoxSize + 96;
-  const leftX = cardX + 56;
-  const colW = (cardW - 140) / 2;
+  ctx.fillStyle = textColor;
+  ctx.fillText(badgeText, badgeX + 40, badgeY + 30);
 
-  const drawField = (label: string, value: string, x: number, y: number, maxW: number): number => {
-    ctx.fillStyle = '#78716c';
-    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-    ctx.fillText(label.toUpperCase(), x, y);
-    ctx.fillStyle = '#1c1917';
-    ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-    return drawWrappedText(ctx, value || '-', x, y + 36, maxW, 34, 2);
-  };
+  // Series title & Edition subtitle
+  ctx.fillStyle = '#1b1f24';
+  ctx.font = '800 42px system-ui, -apple-system, sans-serif';
+  drawWrappedText(ctx, data.seriesName, cardX + padX, cardY + 184, cardW - padX * 2, 48, 1);
 
-  const row1Bottom = Math.max(
-    drawField('Nama Peserta', data.participantName, leftX, infoStartY, colW),
-    drawField('Instagram', data.instagram, leftX + colW + 28, infoStartY, colW)
-  );
+  ctx.fillStyle = '#5e6670';
+  ctx.font = '500 24px system-ui, -apple-system, sans-serif';
+  drawWrappedText(ctx, data.editionName, cardX + padX, cardY + 228, cardW - padX * 2, 32, 2);
 
-  const row2Y = row1Bottom + 24;
-  const dateAndTime = [data.dateLabel, data.timeLabel].filter(Boolean).join(' · ');
-  const row2Bottom = Math.max(
-    drawField('Hadir Sebagai', data.attendanceCategory, leftX, row2Y, colW),
-    drawField('Jadwal', dateAndTime || 'Menyusul', leftX + colW + 28, row2Y, colW)
-  );
+  // Tear divider #1
+  const tear1Y = cardY + headerH + 26;
+  drawTearLine(ctx, cardX, cardW, tear1Y, notchR, stageBg);
 
-  if (data.venue) {
-    drawField('Lokasi', data.venue, leftX, row2Bottom + 24, cardW - 112);
+  // Attendee & Event metadata section
+  const infoX = cardX + padX;
+  let cursorY = tear1Y + 52;
+
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+  ctx.fillText('NAMA', infoX, cursorY);
+
+  ctx.fillStyle = '#1b1f24';
+  ctx.font = '700 36px system-ui, -apple-system, sans-serif';
+  cursorY = drawWrappedText(ctx, data.participantName || '-', infoX, cursorY + 42, cardW - padX * 2, 42, 2);
+
+  if (data.instagram) {
+    ctx.fillStyle = '#5e6670';
+    ctx.font = '500 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText(data.instagram, infoX, cursorY + 2);
+    cursorY += 40;
+  } else {
+    cursorY += 12;
   }
 
-  // Footer strip
-  ctx.fillStyle = '#f7f9f8';
-  ctx.fillRect(cardX, cardY + cardH - 76, cardW, 76);
-  ctx.fillStyle = '#57534e';
-  ctx.font = '600 20px system-ui, -apple-system, sans-serif';
+  // 2x2 details grid matching on-screen ticket
+  const gridStartY = cursorY + 22;
+  const colGap = 36;
+  const colW = (cardW - padX * 2 - colGap) / 2;
+
+  const drawMetaCell = (label: string, value: string, x: number, y: number): number => {
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+    ctx.fillText(label.toUpperCase(), x, y);
+    ctx.fillStyle = '#1b1f24';
+    ctx.font = '600 24px system-ui, -apple-system, sans-serif';
+    return drawWrappedText(ctx, value || '-', x, y + 32, colW, 32, 2);
+  };
+
+  const row1End = Math.max(
+    drawMetaCell('Hadir Sebagai', data.attendanceCategory, infoX, gridStartY),
+    drawMetaCell('Tanggal', data.dateLabel || 'Menyusul', infoX + colW + colGap, gridStartY)
+  );
+
+  const row2Y = row1End + 22;
+  const row2End = Math.max(
+    drawMetaCell('Waktu', data.timeLabel || '-', infoX, row2Y),
+    drawMetaCell('Lokasi', data.venue || '-', infoX + colW + colGap, row2Y)
+  );
+
+  // Tear divider #2
+  const tear2Y = Math.min(Math.max(row2End + 32, 770), 860);
+  drawTearLine(ctx, cardX, cardW, tear2Y, notchR, stageBg);
+
+  // QR stub centered
+  const qrCanvas = document.createElement('canvas');
+  const qrSize = 316;
+  await QRCode.toCanvas(qrCanvas, data.ticketUrl, {
+    width: qrSize,
+    margin: 2,
+    errorCorrectionLevel: 'M',
+    color: { dark: '#1b1f24', light: '#ffffff' },
+  });
+
+  const qrFramePad = 22;
+  const qrFrameSize = qrSize + qrFramePad * 2;
+  const qrFrameX = cardX + (cardW - qrFrameSize) / 2;
+  const qrFrameY = tear2Y + 40;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#e9ecef';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, 28);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.drawImage(qrCanvas, qrFrameX + qrFramePad, qrFrameY + qrFramePad, qrSize, qrSize);
+
+  // Scan hint
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '600 18px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Tunjukkan QR Code ini kepada panitia saat registrasi ulang · penalis.com/event', cardX + cardW / 2, cardY + cardH - 30);
+  ctx.fillText('PINDAI SAAT CHECK-IN', cardX + cardW / 2, qrFrameY + qrFrameSize + 38);
+
+  // Bottom ID TIKET rounded box
+  const idBoxW = cardW - padX * 2;
+  const idBoxH = 104;
+  const idBoxX = cardX + padX;
+  const idBoxY = qrFrameY + qrFrameSize + 68;
+
+  ctx.fillStyle = '#f8f9fa';
+  ctx.strokeStyle = '#e9ecef';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(idBoxX, idBoxY, idBoxW, idBoxH, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#8b949e';
+  ctx.font = '700 17px system-ui, -apple-system, sans-serif';
+  ctx.fillText('ID TIKET', cardX + cardW / 2, idBoxY + 36);
+
+  ctx.fillStyle = '#1b1f24';
+  ctx.font = '700 28px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillText(data.ticketCode, cardX + cardW / 2, idBoxY + 78);
+  ctx.textAlign = 'left';
 
   ctx.restore();
-
-  // Outer card border
-  ctx.strokeStyle = '#e5e0d8';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(cardX, cardY, cardW, cardH, radius);
-  ctx.stroke();
 
   return canvas.toDataURL('image/png');
 }
@@ -259,10 +358,10 @@ async function initTicketPage(): Promise<void> {
   if (qrCanvas) {
     try {
       await QRCode.toCanvas(qrCanvas, data.ticketUrl, {
-        width: 220,
+        width: 212,
         margin: 2,
         errorCorrectionLevel: 'M',
-        color: { dark: '#1c1917', light: '#ffffff' },
+        color: { dark: '#1b1f24', light: '#ffffff' },
       });
     } catch {
       // Canvas fallback silently ignored if blocked
@@ -278,10 +377,15 @@ async function initTicketPage(): Promise<void> {
 
   const downloadBtn = document.getElementById('pe-download-ticket-btn') as HTMLButtonElement | null;
   if (downloadBtn) {
+    const labelSpan = downloadBtn.querySelector('span');
     downloadBtn.addEventListener('click', async () => {
-      const original = downloadBtn.textContent || 'Unduh Tiket (PNG)';
+      const original = (labelSpan ? labelSpan.textContent : downloadBtn.textContent) || 'Unduh Tiket (PNG)';
       downloadBtn.disabled = true;
-      downloadBtn.textContent = 'Menyiapkan PNG...';
+      if (labelSpan) {
+        labelSpan.textContent = 'Menyiapkan PNG...';
+      } else {
+        downloadBtn.textContent = 'Menyiapkan PNG...';
+      }
       try {
         const pngUrl = await renderDownloadableTicket(data);
         const a = document.createElement('a');
@@ -295,7 +399,11 @@ async function initTicketPage(): Promise<void> {
         setFeedback('Gagal membuat gambar tiket. Kamu tetap bisa screenshot halaman ini.');
       } finally {
         downloadBtn.disabled = false;
-        downloadBtn.textContent = original;
+        if (labelSpan) {
+          labelSpan.textContent = original;
+        } else {
+          downloadBtn.textContent = original;
+        }
       }
     });
   }
