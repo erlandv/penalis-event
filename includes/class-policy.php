@@ -17,13 +17,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Penalis_Event_Policy {
 
-	public const STATUS_DRAFT     = 'draft';
-	public const STATUS_UPCOMING  = 'upcoming';
-	public const STATUS_OPEN      = 'open';
-	public const STATUS_FULL      = 'full';
-	public const STATUS_CLOSED    = 'closed';
-	public const STATUS_FINISHED  = 'finished';
-	public const STATUS_CANCELLED = 'cancelled';
+	public const STATUS_DRAFT       = 'draft';
+	public const STATUS_COMING_SOON = 'coming_soon';
+	public const STATUS_UPCOMING    = 'upcoming';
+	public const STATUS_SCHEDULED   = 'scheduled';
+	public const STATUS_OPEN        = 'open';
+	public const STATUS_FULL        = 'full';
+	public const STATUS_CLOSED      = 'closed';
+	public const STATUS_FINISHED    = 'finished';
+	public const STATUS_CANCELLED   = 'cancelled';
 
 	public const REG_CONFIRMED  = 'confirmed';
 	public const REG_DUPLICATE  = 'duplicate';
@@ -31,16 +33,18 @@ final class Penalis_Event_Policy {
 	public const REG_CHECKED_IN = 'checked_in';
 
 	/**
-	 * Allowed edition lifecycle statuses.
+	 * Allowed manual edition lifecycle statuses selectable by admins.
+	 *
+	 * Note: `scheduled` ("Segera Dibuka") and `full` ("Kuota Penuh") are computed
+	 * dynamically by `effective_status()` from schedule windows and seat counts.
 	 *
 	 * @return string[]
 	 */
-	public static function edition_statuses() {
+	public static function admin_edition_statuses() {
 		return array(
 			self::STATUS_DRAFT,
-			self::STATUS_UPCOMING,
+			self::STATUS_COMING_SOON,
 			self::STATUS_OPEN,
-			self::STATUS_FULL,
 			self::STATUS_CLOSED,
 			self::STATUS_FINISHED,
 			self::STATUS_CANCELLED,
@@ -48,23 +52,208 @@ final class Penalis_Event_Policy {
 	}
 
 	/**
-	 * Indonesian display label for an edition status.
+	 * Allowed stored edition lifecycle statuses (alias of admin_edition_statuses).
+	 *
+	 * @return string[]
+	 */
+	public static function edition_statuses() {
+		return self::admin_edition_statuses();
+	}
+
+	/**
+	 * Normalize a raw stored status into a canonical manual status.
+	 *
+	 * Maps legacy `upcoming` -> `coming_soon` and legacy `full` -> `open`.
+	 *
+	 * @param string $status Raw status slug.
+	 * @return string
+	 */
+	public static function normalize_manual_status( $status ) {
+		$status = strtolower( trim( (string) $status ) );
+		if ( self::STATUS_UPCOMING === $status ) {
+			return self::STATUS_COMING_SOON;
+		}
+		if ( self::STATUS_FULL === $status ) {
+			return self::STATUS_OPEN;
+		}
+
+		return in_array( $status, self::admin_edition_statuses(), true )
+			? $status
+			: self::STATUS_DRAFT;
+	}
+
+	/**
+	 * Indonesian display label for any manual or computed edition status.
 	 *
 	 * @param string $status Status slug.
 	 * @return string
 	 */
 	public static function edition_status_label( $status ) {
 		$labels = array(
-			self::STATUS_DRAFT     => 'Draft',
-			self::STATUS_UPCOMING  => 'Segera Dibuka',
-			self::STATUS_OPEN      => 'Pendaftaran Dibuka',
-			self::STATUS_FULL      => 'Kuota Penuh',
-			self::STATUS_CLOSED    => 'Pendaftaran Ditutup',
-			self::STATUS_FINISHED  => 'Selesai',
-			self::STATUS_CANCELLED => 'Dibatalkan',
+			self::STATUS_DRAFT       => 'Draft',
+			self::STATUS_COMING_SOON => 'Coming Soon',
+			self::STATUS_UPCOMING    => 'Coming Soon',
+			self::STATUS_SCHEDULED   => 'Segera Dibuka',
+			self::STATUS_OPEN        => 'Pendaftaran Dibuka',
+			self::STATUS_FULL        => 'Kuota Penuh',
+			self::STATUS_CLOSED      => 'Pendaftaran Ditutup',
+			self::STATUS_FINISHED    => 'Selesai',
+			self::STATUS_CANCELLED   => 'Dibatalkan',
 		);
 
 		return isset( $labels[ $status ] ) ? $labels[ $status ] : (string) $status;
+	}
+
+	/**
+	 * Parse a UTC MySQL datetime (`YYYY-MM-DD HH:MM:SS`) into a Unix timestamp.
+	 *
+	 * @param mixed $utc_datetime UTC datetime string or null.
+	 * @return int|null
+	 */
+	public static function parse_utc_timestamp( $utc_datetime ) {
+		$str = trim( (string) $utc_datetime );
+		if ( '' === $str || '0000-00-00 00:00:00' === $str ) {
+			return null;
+		}
+
+		$dt = DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $str, new DateTimeZone( 'UTC' ) );
+		if ( ! $dt ) {
+			return null;
+		}
+
+		return $dt->getTimestamp();
+	}
+
+	/**
+	 * Convert a WIB (`Asia/Jakarta`, UTC+7) HTML `datetime-local` input into UTC MySQL datetime.
+	 *
+	 * Returns `''` when empty, `'YYYY-MM-DD HH:MM:SS'` when valid, or `null` when malformed.
+	 *
+	 * @param string $local_input Raw `YYYY-MM-DDTHH:MM` (or with seconds) in WIB.
+	 * @return string|null
+	 */
+	public static function wib_local_to_utc( $local_input ) {
+		$raw = trim( (string) $local_input );
+		if ( '' === $raw ) {
+			return '';
+		}
+
+		$normalized = str_replace( 'T', ' ', $raw );
+		if ( 1 === preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/', $normalized ) ) {
+			$normalized .= ':00';
+		}
+
+		if ( 1 !== preg_match( '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $normalized ) ) {
+			return null;
+		}
+
+		$wib = new DateTimeZone( 'Asia/Jakarta' );
+		$dt  = DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $normalized, $wib );
+		if ( ! $dt || $dt->format( 'Y-m-d H:i:s' ) !== $normalized ) {
+			return null;
+		}
+
+		return $dt->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
+	}
+
+	/**
+	 * Convert a stored UTC MySQL datetime into WIB `YYYY-MM-DDTHH:MM` for `<input type="datetime-local">`.
+	 *
+	 * @param mixed $utc_datetime Stored UTC datetime string.
+	 * @return string
+	 */
+	public static function utc_to_wib_input( $utc_datetime ) {
+		$ts = self::parse_utc_timestamp( $utc_datetime );
+		if ( null === $ts ) {
+			return '';
+		}
+
+		return ( new DateTimeImmutable( '@' . $ts ) )
+			->setTimezone( new DateTimeZone( 'Asia/Jakarta' ) )
+			->format( 'Y-m-d\TH:i' );
+	}
+
+	/**
+	 * Format a stored UTC MySQL datetime into readable Indonesian WIB copy.
+	 *
+	 * Example: `Selasa, 1 Desember 2026 pukul 10:00 WIB`
+	 *
+	 * @param mixed $utc_datetime Stored UTC datetime string.
+	 * @return string
+	 */
+	public static function format_wib_datetime( $utc_datetime ) {
+		$ts = self::parse_utc_timestamp( $utc_datetime );
+		if ( null === $ts ) {
+			return '';
+		}
+
+		$wib      = ( new DateTimeImmutable( '@' . $ts ) )->setTimezone( new DateTimeZone( 'Asia/Jakarta' ) );
+		$date_str = self::format_indonesian_date( $wib->format( 'Y-m-d' ) );
+		$time_str = $wib->format( 'H:i' );
+
+		return sprintf( '%s pukul %s WIB', $date_str, $time_str );
+	}
+
+	/**
+	 * Compute the real-time effective status of an edition.
+	 *
+	 * Single source of truth for public display, wp-admin badges, and server-side
+	 * registration enforcement.
+	 *
+	 * Priority when stored status is `open` (or legacy `full`):
+	 * 1. Before `registration_open_at` -> `scheduled` ("Segera Dibuka")
+	 * 2. At/after `registration_close_at` -> `closed` ("Pendaftaran Ditutup")
+	 * 3. `registration_count >= capacity` -> `full` ("Kuota Penuh")
+	 * 4. Otherwise -> `open` ("Pendaftaran Dibuka")
+	 *
+	 * @param array<string,mixed> $edition Edition row.
+	 * @param int|null            $now_ts  Optional Unix timestamp (UTC) for deterministic testing.
+	 * @return string
+	 */
+	public static function effective_status( array $edition, $now_ts = null ) {
+		$now    = null === $now_ts ? time() : (int) $now_ts;
+		$manual = self::normalize_manual_status( (string) ( $edition['status'] ?? self::STATUS_DRAFT ) );
+
+		if ( self::STATUS_OPEN !== $manual ) {
+			return $manual;
+		}
+
+		$open_ts  = self::parse_utc_timestamp( $edition['registration_open_at'] ?? null );
+		$close_ts = self::parse_utc_timestamp( $edition['registration_close_at'] ?? null );
+		$capacity = max( 1, (int) ( $edition['capacity'] ?? 1 ) );
+		$reg      = max( 0, (int) ( $edition['registration_count'] ?? 0 ) );
+
+		if ( null !== $open_ts && $now < $open_ts ) {
+			return self::STATUS_SCHEDULED;
+		}
+
+		if ( null !== $close_ts && $now >= $close_ts ) {
+			return self::STATUS_CLOSED;
+		}
+
+		if ( $reg >= $capacity ) {
+			return self::STATUS_FULL;
+		}
+
+		return self::STATUS_OPEN;
+	}
+
+	/**
+	 * Whether an edition's registration window has closed specifically due to `registration_close_at`.
+	 *
+	 * @param array<string,mixed> $edition Edition row.
+	 * @param int|null            $now_ts  Optional Unix timestamp (UTC).
+	 * @return bool
+	 */
+	public static function is_closed_by_deadline( array $edition, $now_ts = null ) {
+		$now    = null === $now_ts ? time() : (int) $now_ts;
+		$manual = self::normalize_manual_status( (string) ( $edition['status'] ?? self::STATUS_DRAFT ) );
+		if ( self::STATUS_OPEN !== $manual ) {
+			return false;
+		}
+
+		$close_ts = self::parse_utc_timestamp( $edition['registration_close_at'] ?? null );
+		return null !== $close_ts && $now >= $close_ts;
 	}
 
 	/**

@@ -31,21 +31,29 @@ get_header();
 			</div>
 		<?php else : ?>
 			<?php
-			$status      = (string) $edition['status'];
-			$is_open     = Penalis_Event_Policy::STATUS_OPEN === $status && (int) ( $stats['available'] ?? 0 ) > 0;
-			$is_finished = Penalis_Event_Policy::STATUS_FINISHED === $status;
-			$is_full     = Penalis_Event_Policy::STATUS_FULL === $status || ( Penalis_Event_Policy::STATUS_OPEN === $status && (int) ( $stats['available'] ?? 0 ) <= 0 );
-			$date_label  = Penalis_Event_Policy::format_indonesian_date( (string) ( $edition['event_date'] ?? '' ) );
-			$time_label  = Penalis_Event_Policy::format_time_range( (string) ( $edition['start_time'] ?? '' ), (string) ( $edition['end_time'] ?? '' ) );
-			$venue       = trim( (string) ( $edition['venue'] ?? '' ) );
-			$thumb_url   = trim( (string) ( $edition['thumbnail_url'] ?? '' ) );
-			$capacity    = max( 1, (int) ( $stats['capacity'] ?? $edition['capacity'] ) );
-			$registered  = min( $capacity, (int) ( $stats['registered'] ?? $edition['registration_count'] ) );
-			$available   = max( 0, (int) ( $stats['available'] ?? ( $capacity - $registered ) ) );
-			$pct         = (int) round( ( $registered / $capacity ) * 100 );
-			$categories  = is_array( $edition['attendance_categories'] ) ? $edition['attendance_categories'] : Penalis_Event_Policy::default_attendance_categories();
-			$privacy_url = ! empty( $settings['privacy_url'] ) ? (string) $settings['privacy_url'] : '/kebijakan-privasi/';
-			$segment_url = Penalis_Event_Frontend::series_url( (string) $edition['series_slug'] );
+			$manual_status = (string) $edition['status'];
+			$status        = (string) ( $edition['effective_status'] ?? Penalis_Event_Policy::effective_status( $edition ) );
+			$is_open       = Penalis_Event_Policy::STATUS_OPEN === $status && (int) ( $stats['available'] ?? 0 ) > 0;
+			$is_finished   = Penalis_Event_Policy::STATUS_FINISHED === $status;
+			$is_full       = Penalis_Event_Policy::STATUS_FULL === $status;
+			$is_soon       = Penalis_Event_Policy::STATUS_COMING_SOON === $status;
+			$is_scheduled  = Penalis_Event_Policy::STATUS_SCHEDULED === $status;
+			$is_deadline   = Penalis_Event_Policy::STATUS_CLOSED === $status && Penalis_Event_Policy::is_closed_by_deadline( $edition );
+			$open_at_wib   = Penalis_Event_Policy::format_wib_datetime( $edition['registration_open_at'] ?? null );
+			$close_at_wib  = Penalis_Event_Policy::format_wib_datetime( $edition['registration_close_at'] ?? null );
+			$date_label    = Penalis_Event_Policy::format_indonesian_date( (string) ( $edition['event_date'] ?? '' ) );
+			$time_label    = Penalis_Event_Policy::format_time_range( (string) ( $edition['start_time'] ?? '' ), (string) ( $edition['end_time'] ?? '' ) );
+			$venue         = trim( (string) ( $edition['venue'] ?? '' ) );
+			$display_date  = '' !== $date_label ? $date_label : ( $is_soon ? 'TBA' : '' );
+			$display_venue = '' !== $venue ? $venue : ( $is_soon ? 'TBA' : '' );
+			$thumb_url     = trim( (string) ( $edition['thumbnail_url'] ?? '' ) );
+			$capacity      = max( 1, (int) ( $stats['capacity'] ?? $edition['capacity'] ) );
+			$registered    = min( $capacity, (int) ( $stats['registered'] ?? $edition['registration_count'] ) );
+			$available     = max( 0, (int) ( $stats['available'] ?? ( $capacity - $registered ) ) );
+			$pct           = (int) round( ( $registered / $capacity ) * 100 );
+			$categories    = is_array( $edition['attendance_categories'] ) ? $edition['attendance_categories'] : Penalis_Event_Policy::default_attendance_categories();
+			$privacy_url   = ! empty( $settings['privacy_url'] ) ? (string) $settings['privacy_url'] : '/kebijakan-privasi/';
+			$segment_url   = Penalis_Event_Frontend::series_url( (string) $edition['series_slug'] );
 
 			$seg_name   = trim( (string) $edition['series_name'] );
 			$ed_name    = trim( (string) $edition['name'] );
@@ -62,18 +70,18 @@ get_header();
 			$seg_desc     = trim( (string) ( $edition['series_description'] ?? '' ) );
 			?>
 
-			<?php if ( Penalis_Event_Policy::STATUS_DRAFT === $status ) : ?>
+			<?php if ( Penalis_Event_Policy::STATUS_DRAFT === $manual_status ) : ?>
 				<div class="pe-alert pe-alert--warning" role="status">
-					<strong>Pratinjau Draft:</strong> Halaman ini hanya terlihat oleh panitia yang sedang login. Ubah status menjadi <em>Pendaftaran Dibuka</em> atau <em>Segera Dibuka</em> di WP Admin agar dapat diakses publik.
+					<strong>Pratinjau Draft:</strong> Halaman ini hanya terlihat oleh panitia yang sedang login. Ubah status menjadi <em>Coming Soon</em> atau <em>Pendaftaran Dibuka</em> di WP Admin agar dapat diakses publik.
 				</div>
 			<?php endif; ?>
 
 			<header class="pe-home-header pe-edition-header">
 				<h1 class="pe-hero__title"><?php echo esc_html( $full_title ); ?></h1>
 
-				<?php if ( '' !== $date_label || '' !== $time_label || '' !== $venue ) : ?>
+				<?php if ( '' !== $display_date || '' !== $time_label || '' !== $display_venue ) : ?>
 					<ul class="pe-edition-meta" aria-label="Jadwal dan lokasi acara">
-						<?php if ( '' !== $date_label ) : ?>
+						<?php if ( '' !== $display_date ) : ?>
 							<li class="pe-edition-meta__item">
 								<svg class="pe-edition-meta__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 									<rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -81,7 +89,7 @@ get_header();
 									<line x1="8" y1="2" x2="8" y2="6" />
 									<line x1="3" y1="10" x2="21" y2="10" />
 								</svg>
-								<span><?php echo esc_html( $date_label ); ?></span>
+								<span><?php echo esc_html( $display_date ); ?></span>
 							</li>
 						<?php endif; ?>
 						<?php if ( '' !== $time_label ) : ?>
@@ -93,13 +101,13 @@ get_header();
 								<span><?php echo esc_html( $time_label ); ?></span>
 							</li>
 						<?php endif; ?>
-						<?php if ( '' !== $venue ) : ?>
+						<?php if ( '' !== $display_venue ) : ?>
 							<li class="pe-edition-meta__item">
 								<svg class="pe-edition-meta__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 									<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
 									<circle cx="12" cy="10" r="3" />
 								</svg>
-								<span><?php echo esc_html( $venue ); ?></span>
+								<span><?php echo esc_html( $display_venue ); ?></span>
 							</li>
 						<?php endif; ?>
 					</ul>
@@ -161,6 +169,11 @@ get_header();
 								<div class="pe-progress" role="progressbar" aria-valuenow="<?php echo esc_attr( (string) $pct ); ?>" aria-valuemin="0" aria-valuemax="100">
 									<div class="pe-progress__bar" style="width: <?php echo esc_attr( (string) $pct ); ?>%;"></div>
 								</div>
+								<?php if ( $is_open && '' !== $close_at_wib ) : ?>
+									<p class="pe-register-card__deadline">
+										Batas pendaftaran hingga <strong><?php echo esc_html( $close_at_wib ); ?></strong>
+									</p>
+								<?php endif; ?>
 							</div>
 						<?php endif; ?>
 
@@ -280,13 +293,28 @@ get_header();
 							</a>
 						<?php else : ?>
 							<?php
-							$notice_map = array(
-								Penalis_Event_Policy::STATUS_UPCOMING  => array( 'Segera Dibuka', 'Pendaftaran untuk fragmen ini belum dibuka. Pantau terus pengumuman resmi Penalis.' ),
-								Penalis_Event_Policy::STATUS_FULL      => array( 'Kuota Sudah Penuh', 'Seluruh kursi untuk fragmen ini telah terisi. Sampai jumpa di agenda Penalis berikutnya!' ),
-								Penalis_Event_Policy::STATUS_CLOSED    => array( 'Pendaftaran Ditutup', 'Pendaftaran online untuk fragmen ini telah ditutup oleh panitia.' ),
-								Penalis_Event_Policy::STATUS_CANCELLED => array( 'Acara Dibatalkan', 'Mohon maaf, acara ini dibatalkan. Pantau informasi terbaru dari panitia.' ),
-							);
-							$state_copy = $notice_map[ $status ] ?? array( 'Pendaftaran Tidak Tersedia', 'Saat ini pendaftaran untuk fragmen ini sedang tidak aktif.' );
+							if ( $is_scheduled && '' !== $open_at_wib ) {
+								$state_copy = array(
+									'Pendaftaran Segera Dibuka',
+									sprintf( 'Pendaftaran akan dibuka otomatis pada %s. Simpan halaman ini dan kembali saat waktu pendaftaran tiba.', $open_at_wib ),
+								);
+							} elseif ( $is_deadline ) {
+								$state_copy = array(
+									'Waktu Pendaftaran Berakhir',
+									'' !== $close_at_wib
+										? sprintf( 'Pendaftaran online telah berakhir pada %s. Sampai jumpa di agenda Penalis berikutnya!', $close_at_wib )
+										: 'Waktu pendaftaran untuk fragmen ini telah berakhir. Sampai jumpa di agenda Penalis berikutnya!',
+								);
+							} else {
+								$notice_map = array(
+									Penalis_Event_Policy::STATUS_COMING_SOON => array( 'Coming Soon', 'Acara ini sedang dipersiapkan. Jadwal lengkap dan pendaftaran akan segera diumumkan.' ),
+									Penalis_Event_Policy::STATUS_SCHEDULED   => array( 'Pendaftaran Segera Dibuka', 'Pendaftaran untuk fragmen ini belum dibuka. Pantau terus pengumuman resmi Penalis.' ),
+									Penalis_Event_Policy::STATUS_FULL        => array( 'Kuota Sudah Penuh', 'Seluruh kursi untuk fragmen ini telah terisi. Sampai jumpa di agenda Penalis berikutnya!' ),
+									Penalis_Event_Policy::STATUS_CLOSED      => array( 'Pendaftaran Ditutup', 'Pendaftaran online untuk fragmen ini telah ditutup oleh panitia.' ),
+									Penalis_Event_Policy::STATUS_CANCELLED   => array( 'Acara Dibatalkan', 'Mohon maaf, acara ini dibatalkan. Pantau informasi terbaru dari panitia.' ),
+								);
+								$state_copy = $notice_map[ $status ] ?? array( 'Pendaftaran Tidak Tersedia', 'Saat ini pendaftaran untuk fragmen ini sedang tidak aktif.' );
+							}
 							?>
 							<div class="pe-status-box pe-status-box--<?php echo esc_attr( $status ); ?>">
 								<p class="pe-status-box__title"><?php echo esc_html( $state_copy[0] ); ?></p>

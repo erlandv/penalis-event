@@ -171,10 +171,16 @@
 	color: #166534;
 }
 
+.pe-pill--coming_soon,
 .pe-pill--upcoming,
 .pe-pill--reg-confirmed {
 	background: #f1e9ff;
 	color: #5b21b6;
+}
+
+.pe-pill--scheduled {
+	background: #eef2ff;
+	color: #3730a3;
 }
 
 .pe-pill--full,

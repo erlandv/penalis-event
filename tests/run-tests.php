@@ -127,5 +127,43 @@ assert_same( '#18181B', $clamped_inv['text_color'], 'Rejects invalid hex text_co
 assert_same( true, $clamped_inv['show_instagram'], 'Coerces truthy string show_instagram to true' );
 assert_same( '#AABBCC', $clamped_inv['instagram_color'], 'Normalizes valid hex instagram_color to uppercase' );
 
+// 10. WIB datetime-local <-> UTC conversion & effective status logic
+assert_same( '2026-12-01 03:00:00', Penalis_Event_Policy::wib_local_to_utc( '2026-12-01T10:00' ), 'Converts WIB 10:00 to UTC 03:00' );
+assert_same( '2026-12-01T10:00', Penalis_Event_Policy::utc_to_wib_input( '2026-12-01 03:00:00' ), 'Converts UTC 03:00 back to WIB 10:00 input' );
+assert_same( 'Selasa, 1 Desember 2026 pukul 10:00 WIB', Penalis_Event_Policy::format_wib_datetime( '2026-12-01 03:00:00' ), 'Formats Indonesian WIB datetime' );
+assert_same( '', Penalis_Event_Policy::wib_local_to_utc( '' ), 'Empty datetime-local returns empty string' );
+assert_same( null, Penalis_Event_Policy::wib_local_to_utc( '2026-99-99T99:99' ), 'Malformed datetime-local returns null' );
+
+$base_edition = array(
+	'status'                => Penalis_Event_Policy::STATUS_OPEN,
+	'capacity'              => 50,
+	'registration_count'    => 10,
+	'registration_open_at'  => '2026-12-01 03:00:00', // 1 Dec 2026 10:00 WIB
+	'registration_close_at' => '2026-12-08 16:59:00', // 8 Dec 2026 23:59 WIB
+);
+
+$before_open  = Penalis_Event_Policy::parse_utc_timestamp( '2026-12-01 02:59:59' );
+$exact_open   = Penalis_Event_Policy::parse_utc_timestamp( '2026-12-01 03:00:00' );
+$during_open  = Penalis_Event_Policy::parse_utc_timestamp( '2026-12-05 12:00:00' );
+$after_close  = Penalis_Event_Policy::parse_utc_timestamp( '2026-12-08 16:59:00' );
+
+assert_same( Penalis_Event_Policy::STATUS_SCHEDULED, Penalis_Event_Policy::effective_status( $base_edition, $before_open ), 'Before open window is scheduled (Segera Dibuka)' );
+assert_same( Penalis_Event_Policy::STATUS_OPEN, Penalis_Event_Policy::effective_status( $base_edition, $exact_open ), 'At exact open window becomes open' );
+assert_same( Penalis_Event_Policy::STATUS_OPEN, Penalis_Event_Policy::effective_status( $base_edition, $during_open ), 'During open window with seats available is open' );
+assert_same( Penalis_Event_Policy::STATUS_CLOSED, Penalis_Event_Policy::effective_status( $base_edition, $after_close ), 'At/after close deadline becomes closed even with seats available' );
+assert_true( Penalis_Event_Policy::is_closed_by_deadline( $base_edition, $after_close ), 'Detects deadline closure accurately' );
+
+$full_edition = array_merge( $base_edition, array( 'registration_count' => 50 ) );
+assert_same( Penalis_Event_Policy::STATUS_FULL, Penalis_Event_Policy::effective_status( $full_edition, $during_open ), 'Full quota during open window becomes full' );
+assert_same( Penalis_Event_Policy::STATUS_CLOSED, Penalis_Event_Policy::effective_status( $full_edition, $after_close ), 'After close deadline takes precedence over full' );
+
+$coming_soon = array_merge( $base_edition, array( 'status' => Penalis_Event_Policy::STATUS_COMING_SOON ) );
+assert_same( Penalis_Event_Policy::STATUS_COMING_SOON, Penalis_Event_Policy::effective_status( $coming_soon, $during_open ), 'Coming Soon stays coming_soon regardless of timestamps' );
+
+$legacy_upcoming = array_merge( $base_edition, array( 'status' => 'upcoming' ) );
+assert_same( Penalis_Event_Policy::STATUS_COMING_SOON, Penalis_Event_Policy::effective_status( $legacy_upcoming, $during_open ), 'Legacy upcoming maps to coming_soon' );
+
+assert_true( ! in_array( Penalis_Event_Policy::STATUS_FULL, Penalis_Event_Policy::admin_edition_statuses(), true ), 'Kuota Penuh is not selectable manually by admin' );
+
 echo sprintf( "Penalis Event tests: %d passed, %d failed\n", $passed, $failed );
 exit( $failed > 0 ? 1 : 0 );

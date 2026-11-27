@@ -175,7 +175,7 @@ final class Penalis_Event_Admin {
 		$open_count = 0;
 		$total_regs = 0;
 		foreach ( $editions as $ed ) {
-			if ( Penalis_Event_Policy::STATUS_OPEN === $ed['status'] ) {
+			if ( Penalis_Event_Policy::STATUS_OPEN === (string) ( $ed['effective_status'] ?? $ed['status'] ) ) {
 				++$open_count;
 			}
 			$total_regs += (int) $ed['registration_count'];
@@ -271,8 +271,9 @@ final class Penalis_Event_Admin {
 										<div class="pe-admin-bar"><span style="width: <?php echo esc_attr( (string) $pct ); ?>%;"></span></div>
 									</td>
 									<td>
-										<span class="pe-pill pe-pill--<?php echo esc_attr( (string) $edition['status'] ); ?>">
-											<?php echo esc_html( Penalis_Event_Policy::edition_status_label( (string) $edition['status'] ) ); ?>
+										<?php $eff_status = (string) ( $edition['effective_status'] ?? $edition['status'] ); ?>
+										<span class="pe-pill pe-pill--<?php echo esc_attr( $eff_status ); ?>">
+											<?php echo esc_html( Penalis_Event_Policy::edition_status_label( $eff_status ) ); ?>
 										</span>
 									</td>
 									<td>
@@ -375,15 +376,29 @@ final class Penalis_Event_Admin {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="pe-ed-status">Status Pendaftaran</label></th>
+							<th scope="row"><label for="pe-ed-status">Status Acara</label></th>
 							<td>
+								<?php $selected_status = Penalis_Event_Policy::normalize_manual_status( (string) ( $edition['status'] ?? Penalis_Event_Policy::STATUS_DRAFT ) ); ?>
 								<select id="pe-ed-status" name="status">
-									<?php foreach ( Penalis_Event_Policy::edition_statuses() as $st ) : ?>
-										<option value="<?php echo esc_attr( $st ); ?>" <?php selected( (string) ( $edition['status'] ?? Penalis_Event_Policy::STATUS_DRAFT ), $st ); ?>>
+									<?php foreach ( Penalis_Event_Policy::admin_edition_statuses() as $st ) : ?>
+										<option value="<?php echo esc_attr( $st ); ?>" <?php selected( $selected_status, $st ); ?>>
 											<?php echo esc_html( Penalis_Event_Policy::edition_status_label( $st ) ); ?>
 										</option>
 									<?php endforeach; ?>
 								</select>
+								<p class="description">Pilih <strong>Coming Soon</strong> jika jadwal/lokasi masih TBA. Saat dipilih <strong>Pendaftaran Dibuka</strong>, sistem otomatis beralih ke <em>Segera Dibuka</em>, <em>Kuota Penuh</em>, atau <em>Pendaftaran Ditutup</em> sesuai jadwal pendaftaran &amp; kuota.</p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="pe-ed-reg-open">Jadwal Pendaftaran (WIB)</label></th>
+							<td>
+								<div class="pe-inline-fields">
+									<label for="pe-ed-reg-open">Dibuka:</label>
+									<input id="pe-ed-reg-open" name="registration_open_at" type="datetime-local" value="<?php echo esc_attr( Penalis_Event_Policy::utc_to_wib_input( $edition['registration_open_at'] ?? null ) ); ?>">
+									<label for="pe-ed-reg-close">Ditutup:</label>
+									<input id="pe-ed-reg-close" name="registration_close_at" type="datetime-local" value="<?php echo esc_attr( Penalis_Event_Policy::utc_to_wib_input( $edition['registration_close_at'] ?? null ) ); ?>">
+								</div>
+								<p class="description">Opsional (zona WIB). Pendaftaran otomatis dibuka pada waktu buka dan ditutup saat batas waktu habis atau kuota penuh — mana saja yang lebih dulu. Kosongkan jika ingin buka/tutup secara manual.</p>
 							</td>
 						</tr>
 						<tr>
@@ -629,10 +644,11 @@ final class Penalis_Event_Admin {
 			<div class="pe-admin-header">
 				<div>
 					<p class="pe-admin-back"><a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::MENU_SLUG ) ); ?>">&larr; Semua Event</a></p>
+					<?php $detail_eff_status = (string) ( $edition['effective_status'] ?? $edition['status'] ); ?>
 					<h1>
-						<?php echo esc_html( (string) $edition['series_name'] . ' — ' . (string) $edition['name'] ); ?>
-						<span class="pe-pill pe-pill--<?php echo esc_attr( (string) $edition['status'] ); ?>">
-							<?php echo esc_html( Penalis_Event_Policy::edition_status_label( (string) $edition['status'] ) ); ?>
+						<?php echo esc_html( (string) $edition['series_name'] . ' ' . (string) $edition['name'] ); ?>
+						<span class="pe-pill pe-pill--<?php echo esc_attr( $detail_eff_status ); ?>">
+							<?php echo esc_html( Penalis_Event_Policy::edition_status_label( $detail_eff_status ) ); ?>
 						</span>
 					</h1>
 					<p class="pe-admin-subtitle">
@@ -676,11 +692,11 @@ final class Penalis_Event_Admin {
 				<div class="pe-status-bar__buttons">
 					<?php
 					$quick_statuses = array(
-						Penalis_Event_Policy::STATUS_UPCOMING  => 'Segera Dibuka',
-						Penalis_Event_Policy::STATUS_OPEN      => 'Buka Pendaftaran',
-						Penalis_Event_Policy::STATUS_CLOSED    => 'Tutup Pendaftaran',
-						Penalis_Event_Policy::STATUS_FINISHED  => 'Tandai Selesai',
-						Penalis_Event_Policy::STATUS_CANCELLED => 'Batalkan Acara',
+						Penalis_Event_Policy::STATUS_COMING_SOON => 'Coming Soon',
+						Penalis_Event_Policy::STATUS_OPEN        => 'Buka Pendaftaran',
+						Penalis_Event_Policy::STATUS_CLOSED      => 'Tutup Pendaftaran',
+						Penalis_Event_Policy::STATUS_FINISHED    => 'Tandai Selesai',
+						Penalis_Event_Policy::STATUS_CANCELLED   => 'Batalkan Acara',
 					);
 					foreach ( $quick_statuses as $target => $label ) :
 						$is_current = $target === (string) $edition['status'];
@@ -1182,9 +1198,11 @@ final class Penalis_Event_Admin {
 				'start_time'            => isset( $_POST['start_time'] ) ? wp_unslash( $_POST['start_time'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'end_time'              => isset( $_POST['end_time'] ) ? wp_unslash( $_POST['end_time'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'venue'                 => isset( $_POST['venue'] ) ? wp_unslash( $_POST['venue'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				'capacity'              => isset( $_POST['capacity'] ) ? absint( $_POST['capacity'] ) : 50,
-				'status'                => isset( $_POST['status'] ) ? wp_unslash( $_POST['status'] ) : 'draft', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				'attendance_categories' => isset( $_POST['attendance_categories'] ) ? wp_unslash( $_POST['attendance_categories'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'capacity'               => isset( $_POST['capacity'] ) ? absint( $_POST['capacity'] ) : 50,
+				'status'                 => isset( $_POST['status'] ) ? wp_unslash( $_POST['status'] ) : 'draft', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'registration_open_at'   => isset( $_POST['registration_open_at'] ) ? wp_unslash( $_POST['registration_open_at'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'registration_close_at'  => isset( $_POST['registration_close_at'] ) ? wp_unslash( $_POST['registration_close_at'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'attendance_categories'  => isset( $_POST['attendance_categories'] ) ? wp_unslash( $_POST['attendance_categories'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'documentation_url'      => isset( $_POST['documentation_url'] ) ? wp_unslash( $_POST['documentation_url'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'review_url'             => isset( $_POST['review_url'] ) ? wp_unslash( $_POST['review_url'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'thumbnail_id'           => isset( $_POST['thumbnail_id'] ) ? absint( $_POST['thumbnail_id'] ) : 0,

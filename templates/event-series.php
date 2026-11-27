@@ -53,7 +53,7 @@ get_header();
 							$date_label  = Penalis_Event_Policy::format_indonesian_date( (string) ( $edition['event_date'] ?? '' ) );
 							$time_label  = Penalis_Event_Policy::format_time_range( (string) ( $edition['start_time'] ?? '' ), (string) ( $edition['end_time'] ?? '' ) );
 							$venue       = trim( (string) ( $edition['venue'] ?? '' ) );
-							$status      = (string) $edition['status'];
+							$status      = (string) ( $edition['effective_status'] ?? Penalis_Event_Policy::effective_status( $edition ) );
 							$thumb_url   = (string) ( $edition['thumbnail_url'] ?? '' );
 							$cap         = max( 1, (int) ( $edition['capacity'] ?? 1 ) );
 							$reg         = min( $cap, (int) ( $edition['registration_count'] ?? 0 ) );
@@ -62,6 +62,9 @@ get_header();
 							$rev_url     = trim( (string) ( $edition['review_url'] ?? '' ) );
 							$is_open     = Penalis_Event_Policy::STATUS_OPEN === $status;
 							$is_finished = Penalis_Event_Policy::STATUS_FINISHED === $status;
+							$is_soon     = Penalis_Event_Policy::STATUS_COMING_SOON === $status;
+							$display_date  = '' !== $date_label ? $date_label : ( $is_soon ? 'TBA' : '' );
+							$display_venue = '' !== $venue ? $venue : ( $is_soon ? 'TBA' : '' );
 
 							// Build branded full title ("Hari Raya Tulisan Fragmen 2") without duplicating segment name.
 							$seg_name = trim( (string) $series['name'] );
@@ -101,9 +104,9 @@ get_header();
 										<a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $full_title ); ?></a>
 									</h2>
 
-									<?php if ( '' !== $date_label || '' !== $time_label || '' !== $venue ) : ?>
+									<?php if ( '' !== $display_date || '' !== $time_label || '' !== $display_venue ) : ?>
 										<ul class="pe-icon-meta">
-											<?php if ( '' !== $date_label ) : ?>
+											<?php if ( '' !== $display_date ) : ?>
 												<li class="pe-icon-meta__item">
 													<svg class="pe-icon-meta__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 														<rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -111,7 +114,7 @@ get_header();
 														<line x1="8" y1="2" x2="8" y2="6" />
 														<line x1="3" y1="10" x2="21" y2="10" />
 													</svg>
-													<span><?php echo esc_html( $date_label ); ?></span>
+													<span><?php echo esc_html( $display_date ); ?></span>
 												</li>
 											<?php endif; ?>
 											<?php if ( '' !== $time_label ) : ?>
@@ -123,13 +126,13 @@ get_header();
 													<span><?php echo esc_html( $time_label ); ?></span>
 												</li>
 											<?php endif; ?>
-											<?php if ( '' !== $venue ) : ?>
+											<?php if ( '' !== $display_venue ) : ?>
 												<li class="pe-icon-meta__item">
 													<svg class="pe-icon-meta__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 														<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
 														<circle cx="12" cy="10" r="3" />
 													</svg>
-													<span><?php echo esc_html( $venue ); ?></span>
+													<span><?php echo esc_html( $display_venue ); ?></span>
 												</li>
 											<?php endif; ?>
 										</ul>

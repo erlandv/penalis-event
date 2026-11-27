@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Penalis_Event_Schema {
 
-	public const SCHEMA_VERSION        = '4';
+	public const SCHEMA_VERSION        = '5';
 	public const OPTION_SCHEMA_VERSION = 'penalis_event_schema_version';
 	public const OPTION_SETTINGS       = 'penalis_event_settings';
 	public const OPTION_REMOVE_DATA    = 'penalis_event_remove_data_on_uninstall';
@@ -125,6 +125,8 @@ final class Penalis_Event_Schema {
 			capacity int(10) unsigned NOT NULL DEFAULT 50,
 			registration_count int(10) unsigned NOT NULL DEFAULT 0,
 			status varchar(20) NOT NULL DEFAULT 'draft',
+			registration_open_at datetime NULL,
+			registration_close_at datetime NULL,
 			attendance_categories longtext NOT NULL,
 			documentation_url varchar(500) NULL,
 			review_url varchar(500) NULL,
@@ -170,6 +172,13 @@ final class Penalis_Event_Schema {
 		dbDelta( $sql_series );
 		dbDelta( $sql_editions );
 		dbDelta( $sql_registrations );
+
+		// Normalize legacy manual statuses: `upcoming` -> `coming_soon`, `full` -> `open`
+		// (`full` is now computed dynamically by `Penalis_Event_Policy::effective_status()`).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "UPDATE {$editions} SET status = 'coming_soon' WHERE status = 'upcoming'" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "UPDATE {$editions} SET status = 'open' WHERE status = 'full'" );
 
 		update_option( self::OPTION_SCHEMA_VERSION, self::SCHEMA_VERSION, false );
 	}

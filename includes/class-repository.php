@@ -248,7 +248,9 @@ final class Penalis_Event_Repository {
 		$end       = substr( trim( sanitize_text_field( (string) ( $data['end_time'] ?? '' ) ) ), 0, 5 );
 		$venue     = trim( sanitize_text_field( (string) ( $data['venue'] ?? '' ) ) );
 		$capacity  = max( 1, (int) ( $data['capacity'] ?? 50 ) );
-		$status    = sanitize_key( (string) ( $data['status'] ?? Penalis_Event_Policy::STATUS_DRAFT ) );
+		$status    = Penalis_Event_Policy::normalize_manual_status( (string) ( $data['status'] ?? Penalis_Event_Policy::STATUS_DRAFT ) );
+		$open_utc  = Penalis_Event_Policy::wib_local_to_utc( (string) ( $data['registration_open_at'] ?? '' ) );
+		$close_utc = Penalis_Event_Policy::wib_local_to_utc( (string) ( $data['registration_close_at'] ?? '' ) );
 		$cats      = Penalis_Event_Policy::parse_categories( $data['attendance_categories'] ?? array() );
 		$doc_url   = esc_url_raw( trim( (string) ( $data['documentation_url'] ?? '' ) ) );
 		$rev_url   = esc_url_raw( trim( (string) ( $data['review_url'] ?? '' ) ) );
@@ -270,12 +272,16 @@ final class Penalis_Event_Repository {
 			return new WP_Error( 'invalid_edition', 'Nama dan slug Fragmen wajib diisi.' );
 		}
 
-		if ( ! in_array( $status, Penalis_Event_Policy::edition_statuses(), true ) ) {
-			$status = Penalis_Event_Policy::STATUS_DRAFT;
-		}
-
 		if ( '' !== $date && 1 !== preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
 			return new WP_Error( 'invalid_date', 'Format tanggal acara tidak valid.' );
+		}
+
+		if ( null === $open_utc || null === $close_utc ) {
+			return new WP_Error( 'invalid_reg_window', 'Format jadwal buka atau tutup pendaftaran tidak valid.' );
+		}
+
+		if ( '' !== $open_utc && '' !== $close_utc && $close_utc <= $open_utc ) {
+			return new WP_Error( 'invalid_reg_window', 'Waktu tutup pendaftaran harus lebih lambat dari waktu buka pendaftaran.' );
 		}
 
 		// Ensure slug uniqueness within the same series.
@@ -306,26 +312,23 @@ final class Penalis_Event_Repository {
 				);
 			}
 
-			// If an open edition is edited down to current count, mark full.
-			if ( Penalis_Event_Policy::STATUS_OPEN === $status && (int) $existing['registration_count'] >= $capacity ) {
-				$status = Penalis_Event_Policy::STATUS_FULL;
-			}
-
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$updated = $wpdb->update(
 				$table,
 				array(
-					'series_id'             => $series_id,
-					'name'                  => $name,
-					'slug'                  => $slug,
-					'description'           => $desc,
-					'event_date'            => '' !== $date ? $date : null,
-					'start_time'            => '' !== $start ? $start : null,
-					'end_time'              => '' !== $end ? $end : null,
-					'venue'                 => $venue,
-					'capacity'              => $capacity,
-					'status'                => $status,
-					'attendance_categories' => wp_json_encode( $cats ),
+					'series_id'              => $series_id,
+					'name'                   => $name,
+					'slug'                   => $slug,
+					'description'            => $desc,
+					'event_date'             => '' !== $date ? $date : null,
+					'start_time'             => '' !== $start ? $start : null,
+					'end_time'               => '' !== $end ? $end : null,
+					'venue'                  => $venue,
+					'capacity'               => $capacity,
+					'status'                 => $status,
+					'registration_open_at'   => '' !== $open_utc ? $open_utc : null,
+					'registration_close_at'  => '' !== $close_utc ? $close_utc : null,
+					'attendance_categories'  => wp_json_encode( $cats ),
 					'documentation_url'      => '' !== $doc_url ? $doc_url : null,
 					'review_url'             => '' !== $rev_url ? $rev_url : null,
 					'thumbnail_id'           => $thumb_id,
@@ -336,25 +339,27 @@ final class Penalis_Event_Repository {
 				array( 'id' => $id )
 			);
 
-			return false === $updated ? new WP_Error( 'db_error', 'Gagal memperbarui edisi event.' ) : $id;
+			return false === $updated ? new WP_Error( 'db_error', 'Gagal memperbarui fragmen event.' ) : $id;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$inserted = $wpdb->insert(
 			$table,
 			array(
-				'series_id'             => $series_id,
-				'name'                  => $name,
-				'slug'                  => $slug,
-				'description'           => $desc,
-				'event_date'            => '' !== $date ? $date : null,
-				'start_time'            => '' !== $start ? $start : null,
-				'end_time'              => '' !== $end ? $end : null,
-				'venue'                 => $venue,
-				'capacity'              => $capacity,
-				'registration_count'    => 0,
-				'status'                => $status,
-				'attendance_categories' => wp_json_encode( $cats ),
+				'series_id'              => $series_id,
+				'name'                   => $name,
+				'slug'                   => $slug,
+				'description'            => $desc,
+				'event_date'             => '' !== $date ? $date : null,
+				'start_time'             => '' !== $start ? $start : null,
+				'end_time'               => '' !== $end ? $end : null,
+				'venue'                  => $venue,
+				'capacity'               => $capacity,
+				'registration_count'     => 0,
+				'status'                 => $status,
+				'registration_open_at'   => '' !== $open_utc ? $open_utc : null,
+				'registration_close_at'  => '' !== $close_utc ? $close_utc : null,
+				'attendance_categories'  => wp_json_encode( $cats ),
 				'documentation_url'      => '' !== $doc_url ? $doc_url : null,
 				'review_url'             => '' !== $rev_url ? $rev_url : null,
 				'thumbnail_id'           => $thumb_id,
@@ -365,7 +370,7 @@ final class Penalis_Event_Repository {
 			)
 		);
 
-		return false === $inserted ? new WP_Error( 'db_error', 'Gagal membuat edisi event baru.' ) : (int) $wpdb->insert_id;
+		return false === $inserted ? new WP_Error( 'db_error', 'Gagal membuat fragmen event baru.' ) : (int) $wpdb->insert_id;
 	}
 
 	/**
@@ -383,12 +388,8 @@ final class Penalis_Event_Repository {
 		}
 
 		$status = sanitize_key( (string) $status );
-		if ( ! in_array( $status, Penalis_Event_Policy::edition_statuses(), true ) ) {
+		if ( ! in_array( $status, Penalis_Event_Policy::admin_edition_statuses(), true ) ) {
 			return new WP_Error( 'invalid_status', 'Status event tidak valid.' );
-		}
-
-		if ( Penalis_Event_Policy::STATUS_OPEN === $status && (int) $edition['registration_count'] >= (int) $edition['capacity'] ) {
-			return new WP_Error( 'edition_full', 'Kuota sudah penuh. Tambah kapasitas terlebih dahulu sebelum membuka pendaftaran kembali.' );
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -488,10 +489,12 @@ final class Penalis_Event_Repository {
 				return new WP_Error( 'not_found', 'Acara tidak ditemukan.', array( 'status' => 404 ) );
 			}
 
-			if ( Penalis_Event_Policy::STATUS_OPEN !== (string) $edition['status'] ) {
+			$effective_status = Penalis_Event_Policy::effective_status( $edition );
+			if ( Penalis_Event_Policy::STATUS_OPEN !== $effective_status ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 				$wpdb->query( 'ROLLBACK' );
-				return new WP_Error( 'not_open', self::closed_status_message( (string) $edition['status'] ), array( 'status' => 409 ) );
+				$error_code = Penalis_Event_Policy::STATUS_FULL === $effective_status ? 'full' : 'not_open';
+				return new WP_Error( $error_code, self::closed_status_message( $effective_status, $edition ), array( 'status' => 409 ) );
 			}
 
 			$allowed_categories = Penalis_Event_Policy::parse_categories( $edition['attendance_categories'] );
@@ -535,16 +538,7 @@ final class Penalis_Event_Repository {
 
 			if ( $current_count >= $capacity ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->update(
-					$editions_table,
-					array(
-						'status'     => Penalis_Event_Policy::STATUS_FULL,
-						'updated_at' => gmdate( 'Y-m-d H:i:s' ),
-					),
-					array( 'id' => $edition_id )
-				);
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-				$wpdb->query( 'COMMIT' );
+				$wpdb->query( 'ROLLBACK' );
 				return new WP_Error( 'full', 'Maaf, kuota peserta untuk acara ini sudah penuh.', array( 'status' => 409 ) );
 			}
 
@@ -594,19 +588,17 @@ final class Penalis_Event_Repository {
 				return new WP_Error( 'db_error', 'Gagal menyimpan pendaftaran. Silakan coba lagi.', array( 'status' => 500 ) );
 			}
 
-			$next_count  = $current_count + 1;
-			$next_status = $next_count >= $capacity ? Penalis_Event_Policy::STATUS_FULL : Penalis_Event_Policy::STATUS_OPEN;
+			$next_count = $current_count + 1;
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			$wpdb->update(
 				$editions_table,
 				array(
 					'registration_count' => $next_count,
-					'status'             => $next_status,
 					'updated_at'         => $now,
 				),
 				array( 'id' => $edition_id ),
-				array( '%d', '%s', '%s' ),
+				array( '%d', '%s' ),
 				array( '%d' )
 			);
 
@@ -981,10 +973,12 @@ final class Penalis_Event_Repository {
 		$row['series_id']             = (int) $row['series_id'];
 		$row['capacity']              = max( 1, (int) $row['capacity'] );
 		$row['registration_count']    = max( 0, (int) $row['registration_count'] );
+		$row['status']                 = Penalis_Event_Policy::normalize_manual_status( (string) ( $row['status'] ?? Penalis_Event_Policy::STATUS_DRAFT ) );
 		$row['attendance_categories']  = Penalis_Event_Policy::parse_categories( $row['attendance_categories'] ?? '' );
 		$row['thumbnail_id']           = max( 0, (int) ( $row['thumbnail_id'] ?? 0 ) );
 		$row['invitation_template_id'] = max( 0, (int) ( $row['invitation_template_id'] ?? 0 ) );
 		$row['invitation_config']      = Penalis_Event_Policy::sanitize_invitation_config( $row['invitation_config'] ?? null );
+		$row['effective_status']       = Penalis_Event_Policy::effective_status( $row );
 
 		return $row;
 	}
@@ -992,16 +986,30 @@ final class Penalis_Event_Repository {
 	/**
 	 * Friendly Indonesian explanation when an edition is not open for registration.
 	 *
-	 * @param string $status Edition status.
+	 * @param string              $status  Effective edition status.
+	 * @param array<string,mixed> $edition Optional edition row for schedule-aware messaging.
 	 * @return string
 	 */
-	private static function closed_status_message( $status ) {
+	private static function closed_status_message( $status, array $edition = array() ) {
+		if ( Penalis_Event_Policy::STATUS_SCHEDULED === $status ) {
+			$open_label = Penalis_Event_Policy::format_wib_datetime( $edition['registration_open_at'] ?? null );
+			if ( '' !== $open_label ) {
+				return sprintf( 'Pendaftaran belum dibuka. Akan dibuka pada %s.', $open_label );
+			}
+			return 'Pendaftaran untuk acara ini belum dibuka.';
+		}
+
+		if ( Penalis_Event_Policy::STATUS_CLOSED === $status && ! empty( $edition ) && Penalis_Event_Policy::is_closed_by_deadline( $edition ) ) {
+			return 'Waktu pendaftaran untuk acara ini telah berakhir.';
+		}
+
 		$messages = array(
-			Penalis_Event_Policy::STATUS_FULL      => 'Maaf, kuota peserta untuk acara ini sudah penuh.',
-			Penalis_Event_Policy::STATUS_CLOSED    => 'Pendaftaran untuk acara ini sedang ditutup.',
-			Penalis_Event_Policy::STATUS_UPCOMING  => 'Pendaftaran untuk acara ini belum dibuka.',
-			Penalis_Event_Policy::STATUS_FINISHED  => 'Acara ini sudah selesai dilaksanakan.',
-			Penalis_Event_Policy::STATUS_CANCELLED => 'Acara ini telah dibatalkan.',
+			Penalis_Event_Policy::STATUS_FULL        => 'Maaf, kuota peserta untuk acara ini sudah penuh.',
+			Penalis_Event_Policy::STATUS_CLOSED      => 'Pendaftaran untuk acara ini sedang ditutup.',
+			Penalis_Event_Policy::STATUS_COMING_SOON => 'Acara ini masih Coming Soon. Pendaftaran belum dibuka.',
+			Penalis_Event_Policy::STATUS_UPCOMING    => 'Acara ini masih Coming Soon. Pendaftaran belum dibuka.',
+			Penalis_Event_Policy::STATUS_FINISHED    => 'Acara ini sudah selesai dilaksanakan.',
+			Penalis_Event_Policy::STATUS_CANCELLED   => 'Acara ini telah dibatalkan.',
 		);
 
 		return isset( $messages[ $status ] ) ? $messages[ $status ] : 'Pendaftaran tidak tersedia untuk acara ini.';
