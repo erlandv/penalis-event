@@ -1,6 +1,6 @@
 <?php
 /**
- * Reusable optional QRIS donation card and accessible `<dialog>` modal.
+ * Standalone QRIS donation card and `<dialog>` modal (used on E-Ticket page).
  *
  * @package Penalis_Event
  */
@@ -33,23 +33,4 @@ $penalis_desc     = (string) ( $penalis_event_settings['donation_description'] ?
 	</div>
 </section>
 
-<dialog class="pe-dialog" id="pe-qris-dialog" aria-labelledby="pe-qris-dialog-title">
-	<div class="pe-dialog__panel">
-		<div class="pe-dialog__header">
-			<h3 id="pe-qris-dialog-title"><?php echo esc_html( $penalis_heading ); ?></h3>
-			<button type="button" class="pe-dialog__close" data-pe-close-qris aria-label="Tutup dialog">&times;</button>
-		</div>
-		<p class="pe-muted pe-dialog__lead">
-			Scan QRIS di bawah ini menggunakan aplikasi e-wallet atau mobile banking pilihanmu. Terima kasih sudah ikut merawat ruang temu Penalis!
-		</p>
-		<div class="pe-qris-frame">
-			<img src="<?php echo esc_url( $penalis_qris_url ); ?>" alt="QRIS Donasi Komunitas Penalis" loading="lazy">
-		</div>
-		<div class="pe-dialog__footer">
-			<a class="pe-btn pe-btn--secondary" href="<?php echo esc_url( $penalis_qris_url ); ?>" download="qris-penalis.webp">
-				Unduh Gambar QRIS
-			</a>
-			<button type="button" class="pe-btn pe-btn--primary" data-pe-close-qris>Selesai</button>
-		</div>
-	</div>
-</dialog>
+<?php require PENALIS_EVENT_DIR . 'templates/partials/qris-dialog.php'; ?>

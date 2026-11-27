@@ -201,9 +201,20 @@ final class Penalis_Event_Frontend {
 				}
 
 				nocache_headers();
+				$ed_thumb_id              = (int) ( $edition['thumbnail_id'] ?? 0 );
+				$edition['thumbnail_url'] = ( $ed_thumb_id > 0 && wp_attachment_is_image( $ed_thumb_id ) )
+					? (string) wp_get_attachment_image_url( $ed_thumb_id, 'large' )
+					: '';
+
+				$seg_name = trim( (string) $edition['series_name'] );
+				$ed_name  = trim( (string) $edition['name'] );
+				$full_ttl = ( '' !== $seg_name && 0 === stripos( $ed_name, $seg_name ) )
+					? $ed_name
+					: trim( $seg_name . ' ' . $ed_name );
+
 				$context['edition']     = $edition;
 				$context['stats']       = Penalis_Event_Repository::edition_stats( $edition );
-				$context['page_title']  = (string) $edition['series_name'] . ' ' . (string) $edition['name'];
+				$context['page_title']  = $full_ttl;
 				$context['description'] = ! empty( $edition['description'] )
 					? wp_trim_words( wp_strip_all_tags( (string) $edition['description'] ), 28 )
 					: $context['description'];

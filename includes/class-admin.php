@@ -1002,7 +1002,7 @@ final class Penalis_Event_Admin {
 			<div class="pe-admin-header">
 				<div>
 					<h1>Pengaturan Penalis Event</h1>
-					<p class="pe-admin-subtitle">Konfigurasi QRIS donasi, kebijakan privasi, kategori kehadiran default, dan opsi pembersihan data.</p>
+					<p class="pe-admin-subtitle">Konfigurasi halaman utama event, QRIS donasi, rekrutmen volunteer, kebijakan privasi, kategori kehadiran default, dan opsi pembersihan data.</p>
 				</div>
 			</div>
 
@@ -1059,6 +1059,35 @@ final class Penalis_Event_Admin {
 						<th scope="row"><label for="pe-set-don-desc">Deskripsi Donasi</label></th>
 						<td>
 							<textarea id="pe-set-don-desc" name="donation_description" rows="3" class="large-text"><?php echo esc_textarea( (string) $settings['donation_description'] ); ?></textarea>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row">Rekrutmen Volunteer</th>
+						<td>
+							<label>
+								<input type="checkbox" name="volunteer_enabled" value="1" <?php checked( ! empty( $settings['volunteer_enabled'] ) ); ?>>
+								Tampilkan kartu ajakan bergabung sebagai volunteer di bawah deskripsi halaman detail acara
+							</label>
+							<p class="description">Kartu hanya muncul di halaman <code>/event/&lt;segmen&gt;/&lt;fragmen&gt;/</code> (tidak tampil di E-Ticket) apabila aktif dan tautan pendaftaran sudah diisi.</p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="pe-set-vol-head">Judul Blok Volunteer</label></th>
+						<td>
+							<input id="pe-set-vol-head" name="volunteer_heading" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['volunteer_heading'] ); ?>" placeholder="Gabung Jadi Volunteer">
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="pe-set-vol-desc">Deskripsi Volunteer</label></th>
+						<td>
+							<textarea id="pe-set-vol-desc" name="volunteer_description" rows="3" class="large-text" placeholder="Ajakan singkat bergabung menjadi volunteer acara Penalis..."><?php echo esc_textarea( (string) $settings['volunteer_description'] ); ?></textarea>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="pe-set-vol-url">Tautan Join Volunteer</label></th>
+						<td>
+							<input id="pe-set-vol-url" name="volunteer_url" type="url" class="large-text" value="<?php echo esc_attr( (string) $settings['volunteer_url'] ); ?>" placeholder="https://forms.gle/... atau https://penalis.com/...">
+							<p class="description">Berlaku global untuk seluruh halaman acara Penalis.</p>
 						</td>
 					</tr>
 					<tr>
@@ -1348,14 +1377,18 @@ final class Penalis_Event_Admin {
 		check_admin_referer( 'penalis_event_save_settings' );
 
 		$settings = array(
-			'home_heading'         => isset( $_POST['home_heading'] ) ? sanitize_text_field( wp_unslash( $_POST['home_heading'] ) ) : 'Event Penalis',
-			'home_description'     => isset( $_POST['home_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['home_description'] ) ) : '',
-			'qris_attachment_id'   => isset( $_POST['qris_attachment_id'] ) ? absint( $_POST['qris_attachment_id'] ) : 0,
-			'privacy_url'          => isset( $_POST['privacy_url'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy_url'] ) ) : '/kebijakan-privasi/',
-			'default_categories'   => Penalis_Event_Policy::parse_categories( isset( $_POST['default_categories'] ) ? wp_unslash( $_POST['default_categories'] ) : '' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-			'donation_enabled'     => ! empty( $_POST['donation_enabled'] ),
-			'donation_heading'     => isset( $_POST['donation_heading'] ) ? sanitize_text_field( wp_unslash( $_POST['donation_heading'] ) ) : 'Dukung Sesuka Hati',
-			'donation_description' => isset( $_POST['donation_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['donation_description'] ) ) : '',
+			'home_heading'          => isset( $_POST['home_heading'] ) ? sanitize_text_field( wp_unslash( $_POST['home_heading'] ) ) : 'Event Penalis',
+			'home_description'      => isset( $_POST['home_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['home_description'] ) ) : '',
+			'qris_attachment_id'    => isset( $_POST['qris_attachment_id'] ) ? absint( $_POST['qris_attachment_id'] ) : 0,
+			'privacy_url'           => isset( $_POST['privacy_url'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy_url'] ) ) : '/kebijakan-privasi/',
+			'default_categories'    => Penalis_Event_Policy::parse_categories( isset( $_POST['default_categories'] ) ? wp_unslash( $_POST['default_categories'] ) : '' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			'donation_enabled'      => ! empty( $_POST['donation_enabled'] ),
+			'donation_heading'      => isset( $_POST['donation_heading'] ) ? sanitize_text_field( wp_unslash( $_POST['donation_heading'] ) ) : 'Dukung Sesuka Hati',
+			'donation_description'  => isset( $_POST['donation_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['donation_description'] ) ) : '',
+			'volunteer_enabled'     => ! empty( $_POST['volunteer_enabled'] ),
+			'volunteer_heading'     => isset( $_POST['volunteer_heading'] ) ? sanitize_text_field( wp_unslash( $_POST['volunteer_heading'] ) ) : 'Gabung Jadi Volunteer',
+			'volunteer_description' => isset( $_POST['volunteer_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['volunteer_description'] ) ) : '',
+			'volunteer_url'         => isset( $_POST['volunteer_url'] ) ? esc_url_raw( trim( (string) wp_unslash( $_POST['volunteer_url'] ) ) ) : '',
 		);
 
 		update_option( Penalis_Event_Schema::OPTION_SETTINGS, $settings, false );

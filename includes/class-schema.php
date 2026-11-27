@@ -181,14 +181,18 @@ final class Penalis_Event_Schema {
 	 */
 	public static function settings() {
 		$defaults = array(
-			'home_heading'         => 'Event Penalis',
-			'home_description'     => 'Ruang temu luring untuk merayakan karya tulis, membedah gagasan, dan saling menyapa bersama para pegiat literasi Penalis. Pilih segmen acara di bawah untuk melihat jadwal fragmen dan mendaftar.',
-			'qris_attachment_id'   => 0,
-			'privacy_url'          => '/kebijakan-privasi/',
-			'default_categories'   => Penalis_Event_Policy::default_attendance_categories(),
-			'donation_enabled'     => true,
-			'donation_heading'     => 'Dukung Sesuka Hati',
-			'donation_description' => 'Acara ini gratis. Jika berkenan, kamu dapat mendukung kami dengan berdonasi sesuka hati melalui QRIS.',
+			'home_heading'          => 'Event Penalis',
+			'home_description'      => 'Ruang temu luring untuk merayakan karya tulis, membedah gagasan, dan saling menyapa bersama para pegiat literasi Penalis. Pilih segmen acara di bawah untuk melihat jadwal fragmen dan mendaftar.',
+			'qris_attachment_id'    => 0,
+			'privacy_url'           => '/kebijakan-privasi/',
+			'default_categories'    => Penalis_Event_Policy::default_attendance_categories(),
+			'donation_enabled'      => true,
+			'donation_heading'      => 'Dukung Sesuka Hati',
+			'donation_description'  => 'Acara ini gratis. Jika berkenan, kamu dapat mendukung kami dengan berdonasi sesuka hati melalui QRIS.',
+			'volunteer_enabled'     => false,
+			'volunteer_heading'     => 'Gabung Jadi Volunteer',
+			'volunteer_description' => 'Ingin ikut merawat ruang temu Penalis di balik layar? Bergabunglah menjadi volunteer bersama tim kami.',
+			'volunteer_url'         => '',
 		);
 
 		$stored = get_option( self::OPTION_SETTINGS, array() );
@@ -196,11 +200,15 @@ final class Penalis_Event_Schema {
 			return $defaults;
 		}
 
-		$merged                       = array_merge( $defaults, $stored );
-		$merged['home_heading']       = '' !== trim( (string) $merged['home_heading'] ) ? trim( (string) $merged['home_heading'] ) : $defaults['home_heading'];
-		$merged['home_description']   = trim( (string) $merged['home_description'] );
-		$merged['qris_attachment_id'] = max( 0, (int) $merged['qris_attachment_id'] );
-		$merged['donation_enabled']   = ! empty( $merged['donation_enabled'] );
+		$merged                          = array_merge( $defaults, $stored );
+		$merged['home_heading']          = '' !== trim( (string) $merged['home_heading'] ) ? trim( (string) $merged['home_heading'] ) : $defaults['home_heading'];
+		$merged['home_description']      = trim( (string) $merged['home_description'] );
+		$merged['qris_attachment_id']    = max( 0, (int) $merged['qris_attachment_id'] );
+		$merged['donation_enabled']      = ! empty( $merged['donation_enabled'] );
+		$merged['volunteer_enabled']     = ! empty( $merged['volunteer_enabled'] );
+		$merged['volunteer_heading']     = '' !== trim( (string) $merged['volunteer_heading'] ) ? trim( (string) $merged['volunteer_heading'] ) : $defaults['volunteer_heading'];
+		$merged['volunteer_description'] = trim( (string) $merged['volunteer_description'] );
+		$merged['volunteer_url']         = trim( (string) $merged['volunteer_url'] );
 		if ( empty( $merged['default_categories'] ) || ! is_array( $merged['default_categories'] ) ) {
 			$merged['default_categories'] = $defaults['default_categories'];
 		}

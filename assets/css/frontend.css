@@ -976,18 +976,78 @@
 	margin-top: 1.1rem;
 }
 
-/* Edition 2-column layout */
+/* Edition 2-column layout (`/event/<segment>/<fragment>/`) */
+.penalis-event-root .pe-edition-header {
+	margin-bottom: 1.85rem;
+}
+
+.penalis-event-root ul.pe-edition-meta {
+	list-style: none;
+	margin: 0.7rem 0 0;
+	padding: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1.35rem;
+}
+
+.penalis-event-root .pe-edition-meta__item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	color: var(--penalis-muted);
+	margin: 0;
+	padding: 0;
+}
+
+.penalis-event-root .pe-edition-meta__icon {
+	flex-shrink: 0;
+	color: var(--penalis-accent);
+	opacity: 0.9;
+}
+
 .penalis-event-root .pe-edition-layout {
 	display: grid;
-	grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.95fr);
-	gap: 1.5rem;
+	grid-template-columns: minmax(0, 1.3fr) minmax(350px, 0.95fr);
+	gap: 2rem;
 	align-items: start;
 }
 
 .penalis-event-root .pe-edition-main {
-	display: grid;
-	gap: 1.35rem;
+	display: flex;
+	flex-direction: column;
+	gap: 1.65rem;
 	min-width: 0;
+}
+
+.penalis-event-root .pe-edition-media {
+	margin: 0;
+	border-radius: var(--penalis-radius);
+	overflow: hidden;
+	border: 1px solid var(--penalis-border);
+	background: var(--penalis-fill-strong);
+	aspect-ratio: 16 / 10;
+}
+
+.penalis-event-root img.pe-edition-media__img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.penalis-event-root .pe-edition-about {
+	min-width: 0;
+}
+
+.penalis-event-root h2.pe-edition-section-title {
+	margin: 0 0 0.85rem;
+	font-size: 1.125rem;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--penalis-text);
 }
 
 .penalis-event-root .pe-edition-aside {
@@ -996,91 +1056,66 @@
 	min-width: 0;
 }
 
-.penalis-event-root .pe-edition-hero__badges {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.45rem;
-	margin-bottom: 0.9rem;
-}
-
-.penalis-event-root h1.pe-edition-hero__title {
-	font-size: clamp(1.5rem, 2.8vw, 2rem);
-	line-height: 1.22;
-	margin: 0 0 1.25rem;
-	font-weight: 700;
-	color: var(--penalis-text);
-}
-
-.penalis-event-root .pe-info-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0.75rem;
-	margin: 0;
-}
-
-.penalis-event-root .pe-info-tile {
-	padding: 0.85rem 1rem;
-	border-radius: var(--penalis-radius-control);
-	background: var(--penalis-surface-alt);
-	border: 1px solid var(--penalis-border);
-}
-
-.penalis-event-root .pe-info-tile--wide {
-	grid-column: 1 / -1;
-}
-
-.penalis-event-root .pe-info-tile dt {
-	font-size: 0.74rem;
-	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	color: var(--penalis-muted);
-	margin: 0 0 0.2rem;
-}
-
-.penalis-event-root .pe-info-tile dd {
-	margin: 0;
-	font-weight: 600;
-	font-size: 0.94rem;
-	color: var(--penalis-text);
-}
-
 .penalis-event-root .pe-prose {
-	margin-top: 1.25rem;
+	margin-top: 0;
 	font-size: 0.975rem;
-	line-height: 1.65;
+	line-height: 1.7;
 	color: var(--penalis-text);
 }
 
 .penalis-event-root .pe-prose p {
-	margin: 0 0 0.9rem;
+	margin: 0 0 0.95rem;
 }
 
 .penalis-event-root .pe-prose p:last-child {
 	margin-bottom: 0;
 }
 
-.penalis-event-root .pe-followup-card h2 {
-	margin: 0 0 0.45rem;
+/* Registration / Post-Event Sidebar Card */
+.penalis-event-root .pe-register-card {
+	background: var(--penalis-surface-alt);
+}
+
+.penalis-event-root .pe-register-card__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 0.75rem;
+	margin-bottom: 0.9rem;
+}
+
+.penalis-event-root h2.pe-register-card__title {
 	font-size: 1.15rem;
+	margin: 0;
 	font-weight: 700;
 	color: var(--penalis-text);
 	line-height: 1.3;
 }
 
-/* Form */
-.penalis-event-root h2.pe-register-card__title {
-	font-size: 1.15rem;
-	margin: 0 0 0.4rem;
-	font-weight: 700;
-	color: var(--penalis-text);
-	line-height: 1.3;
+.penalis-event-root .pe-register-card__capacity {
+	padding: 0.8rem 0.95rem;
+	margin-bottom: 1rem;
+	background: var(--penalis-surface);
+	border: 1px solid var(--penalis-border);
+	border-radius: var(--penalis-radius-control);
 }
 
 .penalis-event-root .pe-register-card__lead {
 	font-size: 0.88rem;
 	line-height: 1.55;
 	margin-bottom: 1.15rem;
+}
+
+.penalis-event-root .pe-aside-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	margin-bottom: 0.75rem;
+}
+
+.penalis-event-root .pe-aside-back {
+	margin-top: 0.25rem;
 }
 
 .penalis-event-root .pe-form {
@@ -1242,6 +1277,82 @@
 	color: var(--penalis-text);
 }
 
+/* Unified "Dukung Penalis" Support Section (QRIS + Volunteer on Fragment detail page) */
+.penalis-event-root .pe-support-section {
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--penalis-border);
+}
+
+.penalis-event-root .pe-support-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+}
+
+.penalis-event-root .pe-support-grid--single {
+	grid-template-columns: 1fr;
+}
+
+@media (max-width: 640px) {
+	.penalis-event-root .pe-support-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.penalis-event-root .pe-support-card {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: 1.25rem 1.35rem;
+	background: var(--penalis-surface-alt);
+	border: 1px solid var(--penalis-border);
+	border-radius: var(--penalis-radius);
+	box-shadow: var(--penalis-shadow);
+}
+
+.penalis-event-root .pe-support-card__head {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	margin-bottom: 0.55rem;
+}
+
+.penalis-event-root .pe-support-card__icon {
+	width: 34px;
+	height: 34px;
+	border-radius: var(--penalis-radius-control);
+	background: var(--penalis-accent-soft);
+	color: var(--penalis-accent);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+.penalis-event-root .pe-support-card__icon--senator {
+	background: var(--penalis-senator-soft);
+	color: var(--penalis-senator-accent);
+}
+
+.penalis-event-root h3.pe-support-card__title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--penalis-text);
+}
+
+.penalis-event-root .pe-support-card__desc {
+	margin: 0 0 1.1rem;
+	font-size: 0.875rem;
+	line-height: 1.55;
+	color: var(--penalis-muted);
+}
+
+.penalis-event-root .pe-support-card__footer {
+	margin-top: auto;
+}
+
 /* Donation Card & Dialog */
 .penalis-event-root .pe-donation-card {
 	display: flex;
@@ -1275,8 +1386,11 @@
 	border-radius: var(--penalis-radius);
 	background: var(--penalis-surface);
 	color: var(--penalis-text);
-	max-width: 440px;
+	max-width: 400px;
 	width: calc(100% - 2rem);
+	max-height: calc(100vh - 2rem);
+	max-height: calc(100dvh - 2rem);
+	overflow: auto;
 	box-shadow: var(--penalis-shadow-lg);
 }
 
@@ -1286,7 +1400,7 @@
 }
 
 .penalis-event-root .pe-dialog__panel {
-	padding: 1.4rem;
+	padding: 1.25rem 1.35rem;
 }
 
 .penalis-event-root .pe-dialog__header {
@@ -1294,12 +1408,12 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem;
-	margin-bottom: 0.65rem;
+	margin-bottom: 0.5rem;
 }
 
 .penalis-event-root .pe-dialog__header h3 {
 	margin: 0;
-	font-size: 1.1rem;
+	font-size: 1.08rem;
 	font-weight: 700;
 	color: var(--penalis-text);
 }
@@ -1325,25 +1439,30 @@
 }
 
 .penalis-event-root .pe-dialog__lead {
-	font-size: 0.9rem;
-	line-height: 1.55;
-	margin-bottom: 1rem;
+	font-size: 0.875rem;
+	line-height: 1.5;
+	margin-bottom: 0.85rem;
 }
 
 .penalis-event-root .pe-qris-frame {
 	background: var(--penalis-surface);
 	border: 1px solid var(--penalis-border);
 	border-radius: var(--penalis-radius-control);
-	padding: 0.75rem;
-	text-align: center;
+	padding: 0.65rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .penalis-event-root .pe-qris-frame img {
+	width: auto;
 	max-width: 100%;
 	height: auto;
+	max-height: min(50vh, 380px);
+	max-height: min(50dvh, 380px);
+	object-fit: contain;
 	border-radius: var(--penalis-radius-xs);
 	display: block;
-	margin: 0 auto;
 }
 
 .penalis-event-root .pe-dialog__footer {
@@ -1351,7 +1470,7 @@
 	flex-wrap: wrap;
 	justify-content: flex-end;
 	gap: 0.6rem;
-	margin-top: 1.15rem;
+	margin-top: 1rem;
 }
 
 /* Digital Ticket */
