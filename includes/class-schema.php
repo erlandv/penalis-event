@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Penalis_Event_Schema {
 
-	public const SCHEMA_VERSION        = '1';
+	public const SCHEMA_VERSION        = '2';
 	public const OPTION_SCHEMA_VERSION = 'penalis_event_schema_version';
 	public const OPTION_SETTINGS       = 'penalis_event_settings';
 	public const OPTION_REMOVE_DATA    = 'penalis_event_remove_data_on_uninstall';
@@ -127,6 +127,8 @@ final class Penalis_Event_Schema {
 			attendance_categories longtext NOT NULL,
 			documentation_url varchar(500) NULL,
 			review_url varchar(500) NULL,
+			invitation_template_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			invitation_config longtext NULL,
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),

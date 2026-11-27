@@ -65,9 +65,10 @@ export function mountInvitationShareModal(
     return;
   }
 
+  const hasCustomTemplate = Boolean(payload.customTemplate && payload.customTemplate.imageUrl);
   const supportsFileShare = canNativeShareFiles();
   let currentFormat: ShareCardFormat = 'story';
-  let currentTheme: ShareCardTheme = 'senja';
+  let currentTheme: ShareCardTheme = hasCustomTemplate ? 'custom' : 'senja';
   let isRendering = false;
   let isBusy = false;
   let renderSeq = 0;
@@ -367,6 +368,10 @@ export function mountInvitationShareModal(
           return;
         }
         currentFormat = item.id;
+        // Pilihan 2: Custom Canva template is Story 9:16 only; fall back to Senja on Feed 1:1.
+        if (currentFormat === 'feed' && currentTheme === 'custom') {
+          currentTheme = 'senja';
+        }
         setStatus('');
         void paint();
       });
@@ -376,6 +381,13 @@ export function mountInvitationShareModal(
 
     formatGroup.appendChild(formatLabel);
     formatGroup.appendChild(formatRow);
+
+    if (hasCustomTemplate) {
+      const formatNote = document.createElement('p');
+      formatNote.className = 'pe-share-card-modal__note';
+      formatNote.textContent = 'Desain Acara tersedia khusus ukuran Story 9:16.';
+      formatGroup.appendChild(formatNote);
+    }
 
     // Theme switcher
     const themeGroup = document.createElement('div');
@@ -388,14 +400,33 @@ export function mountInvitationShareModal(
     themeRow.setAttribute('role', 'group');
     themeRow.setAttribute('aria-label', 'Pilih nuansa warna kartu undangan');
 
-    themeBtns = SHARE_CARD_THEMES.map((item) => {
+    const themeOptions: Array<{ id: ShareCardTheme; label: string; swatch: string; isImage?: boolean }> = [];
+    if (hasCustomTemplate && payload.customTemplate) {
+      themeOptions.push({
+        id: 'custom',
+        label: 'Desain Acara',
+        swatch: payload.customTemplate.thumbUrl || payload.customTemplate.imageUrl,
+        isImage: true,
+      });
+    }
+    SHARE_CARD_THEMES.forEach((item) => {
+      themeOptions.push({ id: item.id, label: item.label, swatch: item.swatch });
+    });
+
+    themeBtns = themeOptions.map((item) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'pe-share-card-modal__theme-btn';
       btn.dataset.theme = item.id;
       const swatch = document.createElement('span');
       swatch.className = 'pe-share-card-modal__swatch';
-      swatch.style.background = item.swatch;
+      if (item.isImage) {
+        swatch.style.backgroundImage = `url("${item.swatch.replace(/"/g, '\\"')}")`;
+        swatch.style.backgroundSize = 'cover';
+        swatch.style.backgroundPosition = 'center';
+      } else {
+        swatch.style.background = item.swatch;
+      }
       swatch.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.textContent = item.label;
@@ -406,6 +437,10 @@ export function mountInvitationShareModal(
           return;
         }
         currentTheme = item.id;
+        // Switching back to Desain Acara restores Story 9:16 automatically.
+        if (currentTheme === 'custom' && currentFormat !== 'story') {
+          currentFormat = 'story';
+        }
         setStatus('');
         void paint();
       });

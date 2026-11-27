@@ -115,7 +115,7 @@ final class Penalis_Event_Admin {
 			is_readable( $css_path ) ? (string) filemtime( $css_path ) : PENALIS_EVENT_VERSION
 		);
 
-		if ( false !== strpos( (string) $hook, self::SETTINGS_SLUG ) ) {
+		if ( false !== strpos( (string) $hook, self::SETTINGS_SLUG ) || false !== strpos( (string) $hook, self::MENU_SLUG ) ) {
 			wp_enqueue_media();
 		}
 
@@ -303,6 +303,17 @@ final class Penalis_Event_Admin {
 		$default_cats = $edition
 			? (array) $edition['attendance_categories']
 			: (array) $settings['default_categories'];
+
+		$inv_tpl_id  = (int) ( $edition['invitation_template_id'] ?? 0 );
+		$inv_tpl_url = ( $inv_tpl_id > 0 && wp_attachment_is_image( $inv_tpl_id ) )
+			? (string) wp_get_attachment_image_url( $inv_tpl_id, 'full' )
+			: '';
+		if ( '' === $inv_tpl_url ) {
+			$inv_tpl_id = 0;
+		}
+		$inv_cfg = isset( $edition['invitation_config'] ) && is_array( $edition['invitation_config'] )
+			? $edition['invitation_config']
+			: Penalis_Event_Policy::default_invitation_config();
 		?>
 		<div class="wrap pe-admin-wrap">
 			<div class="pe-admin-header">
@@ -417,6 +428,117 @@ final class Penalis_Event_Admin {
 							</td>
 						</tr>
 					</table>
+
+					<div class="pe-tpl-section" id="pe-tpl-editor" data-initial-url="<?php echo esc_url( $inv_tpl_url ); ?>">
+						<div class="pe-tpl-section__head">
+							<h2>Template Undangan Kustom (Canva &middot; Story 9:16)</h2>
+							<p class="description">Opsional. Unggah 1 gambar desain polos dari Canva ukuran <strong>1080&times;1920 (Story 9:16)</strong> dengan ruang kosong untuk Nama Peserta. Jika kosong, peserta tetap mendapatkan kartu undangan bawaan Penalis (Kertas, Senja, Malam).</p>
+						</div>
+
+						<input type="hidden" id="pe-tpl-attachment-id" name="invitation_template_id" value="<?php echo esc_attr( (string) $inv_tpl_id ); ?>">
+
+						<div class="pe-tpl-editor">
+							<div class="pe-tpl-controls">
+								<div class="pe-tpl-upload-row">
+									<button type="button" class="button button-secondary" id="pe-pick-tpl-btn">
+										<?php echo '' !== $inv_tpl_url ? 'Ganti Gambar Template' : 'Pilih Gambar dari Media Library'; ?>
+									</button>
+									<button type="button" class="button button-link-delete" id="pe-clear-tpl-btn" <?php echo '' === $inv_tpl_url ? 'hidden' : ''; ?>>
+										Hapus Template
+									</button>
+								</div>
+
+								<div id="pe-tpl-fields" class="pe-tpl-fields" <?php echo '' === $inv_tpl_url ? 'hidden' : ''; ?>>
+									<div class="pe-tpl-field">
+										<label for="pe-tpl-sample-name">Uji Nama Peserta (pratinjau saja)</label>
+										<input id="pe-tpl-sample-name" type="text" class="regular-text" value="Erland Ramdhani" placeholder="Ketik nama panjang untuk uji tata letak">
+									</div>
+
+									<div class="pe-tpl-grid-2">
+										<div class="pe-tpl-field">
+											<label for="pe-tpl-y">
+												Posisi Vertikal (Y): <strong id="pe-tpl-y-val"><?php echo esc_html( (string) $inv_cfg['y_percent'] ); ?>%</strong>
+											</label>
+											<input id="pe-tpl-y" name="invitation_y_percent" type="range" min="5" max="95" value="<?php echo esc_attr( (string) $inv_cfg['y_percent'] ); ?>">
+										</div>
+										<div class="pe-tpl-field">
+											<label for="pe-tpl-x">
+												Posisi Horizontal (X): <strong id="pe-tpl-x-val"><?php echo esc_html( (string) $inv_cfg['x_percent'] ); ?>%</strong>
+												<button type="button" class="button-link pe-tpl-center-btn" id="pe-tpl-center-x">Tengah</button>
+											</label>
+											<input id="pe-tpl-x" name="invitation_x_percent" type="range" min="5" max="95" value="<?php echo esc_attr( (string) $inv_cfg['x_percent'] ); ?>">
+										</div>
+									</div>
+
+									<div class="pe-tpl-grid-2">
+										<div class="pe-tpl-field">
+											<label for="pe-tpl-size">
+												Ukuran Huruf: <strong id="pe-tpl-size-val"><?php echo esc_html( (string) $inv_cfg['font_size'] ); ?>px</strong>
+											</label>
+											<input id="pe-tpl-size" name="invitation_font_size" type="range" min="28" max="100" value="<?php echo esc_attr( (string) $inv_cfg['font_size'] ); ?>">
+										</div>
+										<div class="pe-tpl-field">
+											<label for="pe-tpl-width">
+												Lebar Area Nama: <strong id="pe-tpl-width-val"><?php echo esc_html( (string) $inv_cfg['max_width_percent'] ); ?>%</strong>
+											</label>
+											<input id="pe-tpl-width" name="invitation_max_width_percent" type="range" min="30" max="96" value="<?php echo esc_attr( (string) $inv_cfg['max_width_percent'] ); ?>">
+										</div>
+									</div>
+
+									<div class="pe-tpl-grid-2">
+										<div class="pe-tpl-field">
+											<label for="pe-tpl-align">Perataan Teks</label>
+											<select id="pe-tpl-align" name="invitation_align">
+												<option value="center" <?php selected( (string) $inv_cfg['align'], 'center' ); ?>>Tengah</option>
+												<option value="left" <?php selected( (string) $inv_cfg['align'], 'left' ); ?>>Kiri</option>
+												<option value="right" <?php selected( (string) $inv_cfg['align'], 'right' ); ?>>Kanan</option>
+											</select>
+										</div>
+										<div class="pe-tpl-field">
+											<label for="pe-tpl-font">Gaya Huruf</label>
+											<select id="pe-tpl-font" name="invitation_font_family">
+												<option value="sans" <?php selected( (string) $inv_cfg['font_family'], 'sans' ); ?>>Sans-serif (Modern)</option>
+												<option value="serif" <?php selected( (string) $inv_cfg['font_family'], 'serif' ); ?>>Serif (Editorial)</option>
+											</select>
+										</div>
+									</div>
+
+									<div class="pe-tpl-field">
+										<label for="pe-tpl-color">Warna Teks Nama</label>
+										<div class="pe-tpl-color-row">
+											<input id="pe-tpl-color" name="invitation_text_color" type="color" value="<?php echo esc_attr( (string) $inv_cfg['text_color'] ); ?>">
+											<div class="pe-tpl-swatches" role="group" aria-label="Preset warna teks">
+												<button type="button" class="pe-tpl-swatch" data-pe-color-target="#pe-tpl-color" data-pe-color="#18181B" style="background:#18181B" title="Hitam (#18181B)"></button>
+												<button type="button" class="pe-tpl-swatch" data-pe-color-target="#pe-tpl-color" data-pe-color="#FFFFFF" style="background:#FFFFFF" title="Putih (#FFFFFF)"></button>
+												<button type="button" class="pe-tpl-swatch" data-pe-color-target="#pe-tpl-color" data-pe-color="#7C3AED" style="background:#7C3AED" title="Ungu Penalis (#7C3AED)"></button>
+												<button type="button" class="pe-tpl-swatch" data-pe-color-target="#pe-tpl-color" data-pe-color="#44403C" style="background:#44403C" title="Cokelat Tua (#44403C)"></button>
+											</div>
+										</div>
+									</div>
+
+									<div class="pe-tpl-field pe-tpl-ig-row">
+										<label class="pe-tpl-checkbox">
+											<input id="pe-tpl-show-ig" name="invitation_show_instagram" type="checkbox" value="1" <?php checked( ! empty( $inv_cfg['show_instagram'] ) ); ?>>
+											<span>Tampilkan <code>@instagram</code> di bawah nama</span>
+										</label>
+										<input id="pe-tpl-ig-color" name="invitation_instagram_color" type="color" value="<?php echo esc_attr( (string) $inv_cfg['instagram_color'] ); ?>" title="Warna teks @instagram" aria-label="Warna teks Instagram">
+									</div>
+
+									<p class="description">Tip: kamu juga bisa <strong>klik atau geser langsung</strong> di pratinjau sebelah kanan untuk memosisikan nama peserta.</p>
+								</div>
+							</div>
+
+							<div class="pe-tpl-preview-col">
+								<div class="pe-tpl-preview-frame" id="pe-tpl-preview-frame">
+									<div class="pe-tpl-preview-empty" id="pe-tpl-preview-empty" <?php echo '' !== $inv_tpl_url ? 'hidden' : ''; ?>>
+										<strong>Belum ada template kustom</strong>
+										<p>Peserta akan memakai tema bawaan Penalis (Kertas, Senja, Malam).</p>
+									</div>
+									<canvas id="pe-tpl-preview-canvas" width="540" height="960" <?php echo '' === $inv_tpl_url ? 'hidden' : ''; ?> aria-label="Pratinjau posisi nama pada template undangan Story 9:16"></canvas>
+								</div>
+							</div>
+						</div>
+					</div>
 
 					<p class="submit">
 						<button type="submit" class="button button-primary button-large">
@@ -951,8 +1073,20 @@ final class Penalis_Event_Admin {
 				'capacity'              => isset( $_POST['capacity'] ) ? absint( $_POST['capacity'] ) : 50,
 				'status'                => isset( $_POST['status'] ) ? wp_unslash( $_POST['status'] ) : 'draft', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'attendance_categories' => isset( $_POST['attendance_categories'] ) ? wp_unslash( $_POST['attendance_categories'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				'documentation_url'     => isset( $_POST['documentation_url'] ) ? wp_unslash( $_POST['documentation_url'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				'review_url'            => isset( $_POST['review_url'] ) ? wp_unslash( $_POST['review_url'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'documentation_url'      => isset( $_POST['documentation_url'] ) ? wp_unslash( $_POST['documentation_url'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'review_url'             => isset( $_POST['review_url'] ) ? wp_unslash( $_POST['review_url'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'invitation_template_id' => isset( $_POST['invitation_template_id'] ) ? absint( $_POST['invitation_template_id'] ) : 0,
+				'invitation_config'      => array(
+					'x_percent'         => isset( $_POST['invitation_x_percent'] ) ? wp_unslash( $_POST['invitation_x_percent'] ) : 50, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					'y_percent'         => isset( $_POST['invitation_y_percent'] ) ? wp_unslash( $_POST['invitation_y_percent'] ) : 22, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					'max_width_percent' => isset( $_POST['invitation_max_width_percent'] ) ? wp_unslash( $_POST['invitation_max_width_percent'] ) : 82, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					'align'             => isset( $_POST['invitation_align'] ) ? wp_unslash( $_POST['invitation_align'] ) : 'center', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					'font_size'         => isset( $_POST['invitation_font_size'] ) ? wp_unslash( $_POST['invitation_font_size'] ) : 58, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					'font_family'       => isset( $_POST['invitation_font_family'] ) ? wp_unslash( $_POST['invitation_font_family'] ) : 'sans', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					'text_color'        => isset( $_POST['invitation_text_color'] ) ? wp_unslash( $_POST['invitation_text_color'] ) : '#18181B', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					'show_instagram'    => ! empty( $_POST['invitation_show_instagram'] ),
+					'instagram_color'   => isset( $_POST['invitation_instagram_color'] ) ? wp_unslash( $_POST['invitation_instagram_color'] ) : '#5E6670', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				),
 			)
 		);
 

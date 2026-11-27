@@ -358,4 +358,89 @@ final class Penalis_Event_Policy {
 
 		return ( '' !== $start ? $start : $end ) . ' WIB';
 	}
+
+	/**
+	 * Default overlay configuration for a custom Canva Story (9:16) invitation template.
+	 *
+	 * Coordinates are percentages of the 1080x1920 canvas so templates of any 9:16
+	 * resolution align proportionally.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function default_invitation_config() {
+		return array(
+			'x_percent'         => 50,
+			'y_percent'         => 22,
+			'max_width_percent' => 82,
+			'align'             => 'center',
+			'font_size'         => 58,
+			'font_family'       => 'sans',
+			'text_color'        => '#18181B',
+			'show_instagram'    => false,
+			'instagram_color'   => '#5E6670',
+		);
+	}
+
+	/**
+	 * Sanitize and clamp custom invitation overlay configuration.
+	 *
+	 * @param mixed $raw JSON string, associative array, or null.
+	 * @return array<string,mixed>
+	 */
+	public static function sanitize_invitation_config( $raw ) {
+		$defaults = self::default_invitation_config();
+		$input    = array();
+
+		if ( is_string( $raw ) && '' !== trim( $raw ) ) {
+			$decoded = json_decode( $raw, true );
+			if ( is_array( $decoded ) ) {
+				$input = $decoded;
+			}
+		} elseif ( is_array( $raw ) ) {
+			$input = $raw;
+		}
+
+		$clamp_int = static function ( $value, $min, $max, $fallback ) {
+			if ( ! is_numeric( $value ) ) {
+				return $fallback;
+			}
+			$int = (int) round( (float) $value );
+			return max( $min, min( $max, $int ) );
+		};
+
+		$sanitize_hex = static function ( $value, $fallback ) {
+			$str = strtoupper( trim( (string) $value ) );
+			if ( 1 === preg_match( '/^#[0-9A-F]{6}$/', $str ) ) {
+				return $str;
+			}
+			return $fallback;
+		};
+
+		$align = strtolower( trim( (string) ( $input['align'] ?? $defaults['align'] ) ) );
+		if ( ! in_array( $align, array( 'left', 'center', 'right' ), true ) ) {
+			$align = $defaults['align'];
+		}
+
+		$font_family = strtolower( trim( (string) ( $input['font_family'] ?? $defaults['font_family'] ) ) );
+		if ( ! in_array( $font_family, array( 'sans', 'serif' ), true ) ) {
+			$font_family = $defaults['font_family'];
+		}
+
+		$show_ig_raw = $input['show_instagram'] ?? $defaults['show_instagram'];
+		$show_ig     = is_bool( $show_ig_raw )
+			? $show_ig_raw
+			: in_array( strtolower( (string) $show_ig_raw ), array( '1', 'true', 'yes', 'on' ), true );
+
+		return array(
+			'x_percent'         => $clamp_int( $input['x_percent'] ?? null, 5, 95, $defaults['x_percent'] ),
+			'y_percent'         => $clamp_int( $input['y_percent'] ?? null, 5, 95, $defaults['y_percent'] ),
+			'max_width_percent' => $clamp_int( $input['max_width_percent'] ?? null, 30, 96, $defaults['max_width_percent'] ),
+			'align'             => $align,
+			'font_size'         => $clamp_int( $input['font_size'] ?? null, 24, 110, $defaults['font_size'] ),
+			'font_family'       => $font_family,
+			'text_color'        => $sanitize_hex( $input['text_color'] ?? '', $defaults['text_color'] ),
+			'show_instagram'    => $show_ig,
+			'instagram_color'   => $sanitize_hex( $input['instagram_color'] ?? '', $defaults['instagram_color'] ),
+		);
+	}
 }

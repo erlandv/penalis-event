@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { mountInvitationShareModal } from './share-card-modal';
+import type { CustomInvitationTemplate } from './share-card';
 
 interface TicketPayload {
   ticketUrl: string;
@@ -17,6 +18,7 @@ interface TicketPayload {
   statusLabel?: string;
   logoUrl: string;
   iconUrl: string;
+  customTemplate?: CustomInvitationTemplate | null;
 }
 
 function loadTicketData(): TicketPayload | null {
@@ -425,6 +427,7 @@ async function initTicketPage(): Promise<void> {
       editionUrl: data.editionUrl || window.location.origin + '/event/',
       logoUrl: data.logoUrl,
       iconUrl: data.iconUrl,
+      customTemplate: data.customTemplate ?? null,
     },
     shareCardBtn,
   );

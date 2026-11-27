@@ -1718,6 +1718,13 @@
 	color: var(--penalis-muted);
 }
 
+.penalis-event-root .pe-share-card-modal__note {
+	margin: 0.1rem 0 0;
+	font-size: 0.75rem;
+	line-height: 1.4;
+	color: var(--penalis-muted);
+}
+
 @media (max-width: 720px) {
 	.penalis-event-root .pe-share-modal {
 		align-items: flex-end;

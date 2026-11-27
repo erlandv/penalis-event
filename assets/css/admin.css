@@ -286,3 +286,196 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+/* Custom Canva Story Invitation Template Editor */
+.pe-tpl-section {
+	margin-top: 1.5rem;
+	padding-top: 1.4rem;
+	border-top: 1px solid #e5e7eb;
+}
+
+.pe-tpl-section__head {
+	margin-bottom: 1rem;
+}
+
+.pe-tpl-section__head h2 {
+	margin: 0 0 0.3rem;
+	font-size: 16px;
+}
+
+.pe-tpl-editor {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 290px;
+	gap: 1.5rem;
+	align-items: start;
+}
+
+.pe-tpl-upload-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.pe-tpl-fields {
+	display: grid;
+	gap: 0.9rem;
+	padding: 1rem 1.15rem;
+	background: #f9fafb;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+}
+
+.pe-tpl-fields[hidden] {
+	display: none;
+}
+
+.pe-tpl-grid-2 {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.85rem;
+}
+
+.pe-tpl-field label {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-weight: 600;
+	font-size: 13px;
+	margin-bottom: 4px;
+	color: #1d2327;
+}
+
+.pe-tpl-field input[type="range"] {
+	width: 100%;
+	accent-color: #7c3aed;
+}
+
+.pe-tpl-field select,
+.pe-tpl-field input[type="text"] {
+	width: 100%;
+	max-width: 100%;
+}
+
+.pe-tpl-center-btn {
+	margin-left: auto;
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.pe-tpl-color-row {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+}
+
+.pe-tpl-color-row input[type="color"],
+.pe-tpl-ig-row input[type="color"] {
+	width: 38px;
+	height: 32px;
+	padding: 2px;
+	border: 1px solid #c3c4c7;
+	border-radius: 6px;
+	background: #ffffff;
+	cursor: pointer;
+}
+
+.pe-tpl-swatches {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.pe-tpl-swatch {
+	width: 24px;
+	height: 24px;
+	border-radius: 9999px;
+	border: 1px solid rgba(24, 24, 27, 0.25);
+	cursor: pointer;
+	padding: 0;
+}
+
+.pe-tpl-swatch:hover {
+	transform: scale(1.08);
+}
+
+.pe-tpl-ig-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding-top: 0.35rem;
+	border-top: 1px solid #e5e7eb;
+}
+
+.pe-tpl-checkbox {
+	display: inline-flex !important;
+	align-items: center;
+	gap: 0.4rem;
+	margin-bottom: 0 !important;
+	font-weight: 500 !important;
+}
+
+.pe-tpl-preview-col {
+	display: flex;
+	justify-content: center;
+}
+
+.pe-tpl-preview-frame {
+	width: 270px;
+	aspect-ratio: 9 / 16;
+	border-radius: 14px;
+	overflow: hidden;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	box-shadow: 0 6px 20px rgba(17, 24, 39, 0.08);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.pe-tpl-preview-frame canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	cursor: grab;
+	touch-action: none;
+}
+
+.pe-tpl-preview-frame canvas:active {
+	cursor: grabbing;
+}
+
+.pe-tpl-preview-frame canvas[hidden],
+.pe-tpl-preview-empty[hidden] {
+	display: none;
+}
+
+.pe-tpl-preview-empty {
+	padding: 1.5rem;
+	text-align: center;
+	color: #646970;
+}
+
+.pe-tpl-preview-empty strong {
+	display: block;
+	color: #1d2327;
+	margin-bottom: 0.35rem;
+}
+
+.pe-tpl-preview-empty p {
+	margin: 0;
+	font-size: 12.5px;
+	line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+	.pe-tpl-editor {
+		grid-template-columns: 1fr;
+	}
+
+	.pe-tpl-grid-2 {
+		grid-template-columns: 1fr;
+	}
+}

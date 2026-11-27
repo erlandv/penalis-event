@@ -7,7 +7,26 @@
  */
 
 export type ShareCardFormat = 'story' | 'feed';
-export type ShareCardTheme = 'kertas' | 'senja' | 'malam';
+export type ShareCardBuiltInTheme = 'kertas' | 'senja' | 'malam';
+export type ShareCardTheme = 'custom' | ShareCardBuiltInTheme;
+
+export interface CustomInvitationConfig {
+  x_percent: number;
+  y_percent: number;
+  max_width_percent: number;
+  align: 'left' | 'center' | 'right';
+  font_size: number;
+  font_family: 'sans' | 'serif';
+  text_color: string;
+  show_instagram: boolean;
+  instagram_color: string;
+}
+
+export interface CustomInvitationTemplate {
+  imageUrl: string;
+  thumbUrl?: string;
+  config: CustomInvitationConfig;
+}
 
 export interface InvitationSharePayload {
   seriesName: string;
@@ -21,6 +40,7 @@ export interface InvitationSharePayload {
   editionUrl: string;
   logoUrl: string;
   iconUrl: string;
+  customTemplate?: CustomInvitationTemplate | null;
 }
 
 export interface FormatSpec {
@@ -32,7 +52,7 @@ export interface FormatSpec {
 }
 
 export interface ThemeSpec {
-  id: ShareCardTheme;
+  id: ShareCardBuiltInTheme;
   label: string;
   swatch: string;
   bgStart: string;
@@ -244,6 +264,104 @@ function getThemeSpec(theme: ShareCardTheme): ThemeSpec {
   return SHARE_CARD_THEMES.find((item) => item.id === theme) ?? SHARE_CARD_THEMES[1];
 }
 
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  targetW: number,
+  targetH: number,
+): void {
+  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const targetRatio = targetW / targetH;
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+
+  if (imgRatio > targetRatio) {
+    sw = img.naturalHeight * targetRatio;
+    sx = (img.naturalWidth - sw) / 2;
+  } else if (imgRatio < targetRatio) {
+    sh = img.naturalWidth / targetRatio;
+    sy = (img.naturalHeight - sh) / 2;
+  }
+
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+}
+
+async function renderCustomTemplateCard(
+  canvas: HTMLCanvasElement,
+  payload: InvitationSharePayload,
+  template: CustomInvitationTemplate,
+): Promise<boolean> {
+  const bgImg = await loadImage(template.imageUrl);
+  if (!bgImg) {
+    return false;
+  }
+
+  const W = 1080;
+  const H = 1920;
+  const cfg = template.config;
+  const serifStack = 'Georgia, "Times New Roman", Times, serif';
+  const fontFamily = cfg.font_family === 'serif' ? serifStack : resolveThemeFontFamily();
+
+  if (cfg.font_family !== 'serif') {
+    await ensureFontsReady(fontFamily);
+  }
+
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas unavailable');
+  }
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+  drawCoverImage(ctx, bgImg, W, H);
+
+  const anchorX = Math.round((cfg.x_percent / 100) * W);
+  const anchorY = Math.round((cfg.y_percent / 100) * H);
+  const maxWidth = Math.round((cfg.max_width_percent / 100) * W);
+  const nameRaw = payload.participantName.trim() || 'Peserta Penalis';
+
+  // Adaptive auto-shrink so long names stay neatly inside the template's blank space.
+  let fontSize = Math.max(24, Math.min(110, cfg.font_size));
+  ctx.font = `700 ${fontSize}px ${fontFamily}`;
+  const minSingleLineSize = Math.max(24, Math.round(fontSize * 0.76));
+  while (fontSize > minSingleLineSize && ctx.measureText(nameRaw).width > maxWidth) {
+    fontSize -= 2;
+    ctx.font = `700 ${fontSize}px ${fontFamily}`;
+  }
+
+  const lines = wrapText(ctx, nameRaw, maxWidth, 2);
+  const lineHeight = Math.round(fontSize * 1.18);
+  const totalNameHeight = lines.length * lineHeight;
+
+  ctx.save();
+  ctx.textAlign = cfg.align;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = cfg.text_color || '#18181B';
+  ctx.font = `700 ${fontSize}px ${fontFamily}`;
+
+  const startY = anchorY - totalNameHeight / 2 + lineHeight / 2;
+  let lastLineY = startY;
+  for (let i = 0; i < lines.length; i += 1) {
+    const ly = startY + i * lineHeight;
+    ctx.fillText(lines[i], anchorX, ly);
+    lastLineY = ly;
+  }
+
+  if (cfg.show_instagram && payload.instagram) {
+    const igSize = Math.max(18, Math.round(fontSize * 0.46));
+    ctx.fillStyle = cfg.instagram_color || '#5E6670';
+    ctx.font = `500 ${igSize}px ${fontFamily}`;
+    ctx.fillText(payload.instagram, anchorX, lastLineY + Math.round(lineHeight * 0.68));
+  }
+
+  ctx.restore();
+  return true;
+}
+
 function formatUrlLabel(url: string): string {
   const clean = url
     .trim()
@@ -402,8 +520,15 @@ export async function renderInvitationCard(
   payload: InvitationSharePayload,
   options: { format: ShareCardFormat; theme: ShareCardTheme },
 ): Promise<void> {
+  if (options.theme === 'custom' && options.format === 'story' && payload.customTemplate) {
+    const rendered = await renderCustomTemplateCard(canvas, payload, payload.customTemplate);
+    if (rendered) {
+      return;
+    }
+  }
+
   const spec = getFormatSpec(options.format);
-  const theme = getThemeSpec(options.theme);
+  const theme = getThemeSpec(options.theme === 'custom' ? 'senja' : options.theme);
   const fontFamily = resolveThemeFontFamily();
 
   await ensureFontsReady(fontFamily);

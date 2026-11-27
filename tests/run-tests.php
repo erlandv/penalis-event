@@ -95,5 +95,37 @@ assert_same( Penalis_Event_Policy::default_attendance_categories(), Penalis_Even
 assert_same( 'Senin, 14 Desember 2026', Penalis_Event_Policy::format_indonesian_date( '2026-12-14' ), 'Formats Indonesian date' );
 assert_same( '14:00 – 17:00 WIB', Penalis_Event_Policy::format_time_range( '14:00', '17:00' ), 'Formats WIB time range' );
 
+// 9. Custom Canva invitation overlay config sanitization
+$default_inv = Penalis_Event_Policy::sanitize_invitation_config( null );
+assert_same( 50, $default_inv['x_percent'], 'Default x_percent is 50' );
+assert_same( 22, $default_inv['y_percent'], 'Default y_percent is 22' );
+assert_same( 'center', $default_inv['align'], 'Default align is center' );
+assert_same( false, $default_inv['show_instagram'], 'Default show_instagram is false' );
+
+$clamped_inv = Penalis_Event_Policy::sanitize_invitation_config(
+	json_encode(
+		array(
+			'x_percent'         => 999,
+			'y_percent'         => -10,
+			'max_width_percent' => 10,
+			'align'             => 'justify',
+			'font_size'         => 200,
+			'font_family'       => 'comic-sans',
+			'text_color'        => 'not-a-hex',
+			'show_instagram'    => '1',
+			'instagram_color'   => '#aabbcc',
+		)
+	)
+);
+assert_same( 95, $clamped_inv['x_percent'], 'Clamps x_percent upper bound to 95' );
+assert_same( 5, $clamped_inv['y_percent'], 'Clamps y_percent lower bound to 5' );
+assert_same( 30, $clamped_inv['max_width_percent'], 'Clamps max_width_percent lower bound to 30' );
+assert_same( 'center', $clamped_inv['align'], 'Rejects invalid align and falls back to center' );
+assert_same( 110, $clamped_inv['font_size'], 'Clamps font_size upper bound to 110' );
+assert_same( 'sans', $clamped_inv['font_family'], 'Rejects invalid font_family and falls back to sans' );
+assert_same( '#18181B', $clamped_inv['text_color'], 'Rejects invalid hex text_color' );
+assert_same( true, $clamped_inv['show_instagram'], 'Coerces truthy string show_instagram to true' );
+assert_same( '#AABBCC', $clamped_inv['instagram_color'], 'Normalizes valid hex instagram_color to uppercase' );
+
 echo sprintf( "Penalis Event tests: %d passed, %d failed\n", $passed, $failed );
 exit( $failed > 0 ? 1 : 0 );

@@ -47,6 +47,20 @@ get_header();
 					? $status_badge_map[ $reg_status ]
 					: Penalis_Event_Policy::registration_status_label( $reg_status );
 
+				$tpl_id          = (int) ( $ticket['invitation_template_id'] ?? 0 );
+				$custom_template = null;
+				if ( $tpl_id > 0 && wp_attachment_is_image( $tpl_id ) ) {
+					$tpl_full = wp_get_attachment_image_url( $tpl_id, 'full' );
+					if ( is_string( $tpl_full ) && '' !== $tpl_full ) {
+						$tpl_thumb       = wp_get_attachment_image_url( $tpl_id, 'thumbnail' );
+						$custom_template = array(
+							'imageUrl' => $tpl_full,
+							'thumbUrl' => is_string( $tpl_thumb ) && '' !== $tpl_thumb ? $tpl_thumb : $tpl_full,
+							'config'   => Penalis_Event_Policy::sanitize_invitation_config( $ticket['invitation_config'] ?? null ),
+						);
+					}
+				}
+
 				$ticket_payload = array(
 					'ticketUrl'          => $ticket_url,
 					'editionUrl'         => $edition_url,
@@ -63,6 +77,7 @@ get_header();
 					'statusLabel'        => strtoupper( $status_badge_label ),
 					'logoUrl'            => PENALIS_EVENT_URL . 'assets/images/logo.png',
 					'iconUrl'            => PENALIS_EVENT_URL . 'assets/images/icon.png',
+					'customTemplate'     => $custom_template,
 				);
 				?>
 

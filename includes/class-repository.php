@@ -246,6 +246,11 @@ final class Penalis_Event_Repository {
 		$cats      = Penalis_Event_Policy::parse_categories( $data['attendance_categories'] ?? array() );
 		$doc_url   = esc_url_raw( trim( (string) ( $data['documentation_url'] ?? '' ) ) );
 		$rev_url   = esc_url_raw( trim( (string) ( $data['review_url'] ?? '' ) ) );
+		$tpl_id    = isset( $data['invitation_template_id'] ) ? max( 0, (int) $data['invitation_template_id'] ) : 0;
+		if ( $tpl_id > 0 && ( ! function_exists( 'wp_attachment_is_image' ) || ! wp_attachment_is_image( $tpl_id ) ) ) {
+			$tpl_id = 0;
+		}
+		$inv_cfg = Penalis_Event_Policy::sanitize_invitation_config( $data['invitation_config'] ?? null );
 
 		if ( $series_id <= 0 || ! self::get_series( $series_id ) ) {
 			return new WP_Error( 'invalid_series', 'Pilih seri event yang valid.' );
@@ -311,9 +316,11 @@ final class Penalis_Event_Repository {
 					'capacity'              => $capacity,
 					'status'                => $status,
 					'attendance_categories' => wp_json_encode( $cats ),
-					'documentation_url'     => '' !== $doc_url ? $doc_url : null,
-					'review_url'            => '' !== $rev_url ? $rev_url : null,
-					'updated_at'            => $now,
+					'documentation_url'      => '' !== $doc_url ? $doc_url : null,
+					'review_url'             => '' !== $rev_url ? $rev_url : null,
+					'invitation_template_id' => $tpl_id,
+					'invitation_config'      => wp_json_encode( $inv_cfg ),
+					'updated_at'             => $now,
 				),
 				array( 'id' => $id )
 			);
@@ -337,10 +344,12 @@ final class Penalis_Event_Repository {
 				'registration_count'    => 0,
 				'status'                => $status,
 				'attendance_categories' => wp_json_encode( $cats ),
-				'documentation_url'     => '' !== $doc_url ? $doc_url : null,
-				'review_url'            => '' !== $rev_url ? $rev_url : null,
-				'created_at'            => $now,
-				'updated_at'            => $now,
+				'documentation_url'      => '' !== $doc_url ? $doc_url : null,
+				'review_url'             => '' !== $rev_url ? $rev_url : null,
+				'invitation_template_id' => $tpl_id,
+				'invitation_config'      => wp_json_encode( $inv_cfg ),
+				'created_at'             => $now,
+				'updated_at'             => $now,
 			)
 		);
 
@@ -634,6 +643,7 @@ final class Penalis_Event_Repository {
 				"SELECT r.ticket_code, r.name, r.instagram, r.attendance_category, r.status AS registration_status,
 					r.checked_in_at, r.registered_at,
 					e.name AS edition_name, e.slug AS edition_slug, e.event_date, e.start_time, e.end_time, e.venue, e.status AS edition_status,
+					e.invitation_template_id, e.invitation_config,
 					s.name AS series_name, s.slug AS series_slug
 				FROM {$regs} r
 				INNER JOIN {$editions} e ON e.id = r.edition_id
@@ -959,7 +969,9 @@ final class Penalis_Event_Repository {
 		$row['series_id']             = (int) $row['series_id'];
 		$row['capacity']              = max( 1, (int) $row['capacity'] );
 		$row['registration_count']    = max( 0, (int) $row['registration_count'] );
-		$row['attendance_categories'] = Penalis_Event_Policy::parse_categories( $row['attendance_categories'] ?? '' );
+		$row['attendance_categories']  = Penalis_Event_Policy::parse_categories( $row['attendance_categories'] ?? '' );
+		$row['invitation_template_id'] = max( 0, (int) ( $row['invitation_template_id'] ?? 0 ) );
+		$row['invitation_config']      = Penalis_Event_Policy::sanitize_invitation_config( $row['invitation_config'] ?? null );
 
 		return $row;
 	}
