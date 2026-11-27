@@ -24,13 +24,13 @@ get_header();
 
 		<?php if ( $not_found || ! $series ) : ?>
 			<div class="pe-empty-card">
-				<h1>Seri Event Tidak Ditemukan</h1>
-				<p class="pe-muted">Tautan seri event yang kamu buka tidak tersedia atau sudah berpindah.</p>
+				<h1>Segmen Event Tidak Ditemukan</h1>
+				<p class="pe-muted">Tautan segmen event yang kamu buka tidak tersedia atau sudah berpindah.</p>
 				<a class="pe-btn pe-btn--primary" href="<?php echo esc_url( Penalis_Event_Frontend::events_home_url() ); ?>">Lihat Semua Event</a>
 			</div>
 		<?php else : ?>
 			<header class="pe-hero pe-hero--compact">
-				<span class="pe-eyebrow">Seri Event Penalis</span>
+				<span class="pe-eyebrow">Segmen Event Penalis</span>
 				<h1 class="pe-hero__title"><?php echo esc_html( (string) $series['name'] ); ?></h1>
 				<?php if ( ! empty( $series['description'] ) ) : ?>
 					<p class="pe-hero__subtitle"><?php echo esc_html( (string) $series['description'] ); ?></p>
@@ -39,7 +39,7 @@ get_header();
 
 			<?php if ( empty( $editions ) ) : ?>
 				<div class="pe-empty-card">
-					<p class="pe-empty-card__title">Belum ada Fragmen yang dipublikasikan untuk seri ini.</p>
+					<p class="pe-empty-card__title">Belum ada Fragmen yang dipublikasikan untuk segmen ini.</p>
 					<a class="pe-btn pe-btn--secondary" href="<?php echo esc_url( Penalis_Event_Frontend::events_home_url() ); ?>">Kembali ke Daftar Event</a>
 				</div>
 			<?php else : ?>

@@ -2,7 +2,8 @@
 /**
  * Public Event Directory template (`/event/`).
  *
- * Renders inside the active WordPress theme header & footer.
+ * Displays the catalog of Penalis Event Segments (e.g. Hari Raya Tulisan, Bahas Karya)
+ * inside the shared 1280px Penalis surface shell.
  *
  * @package Penalis_Event
  */
@@ -11,21 +12,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$ctx             = Penalis_Event_Frontend::context();
-$active_editions = isset( $ctx['active_editions'] ) && is_array( $ctx['active_editions'] ) ? $ctx['active_editions'] : array();
-$past_editions   = isset( $ctx['past_editions'] ) && is_array( $ctx['past_editions'] ) ? $ctx['past_editions'] : array();
-$series_list     = isset( $ctx['series_list'] ) && is_array( $ctx['series_list'] ) ? $ctx['series_list'] : array();
+$ctx              = Penalis_Event_Frontend::context();
+$segments         = isset( $ctx['segments'] ) && is_array( $ctx['segments'] ) ? $ctx['segments'] : array();
+$home_heading     = isset( $ctx['home_heading'] ) && '' !== trim( (string) $ctx['home_heading'] ) ? (string) $ctx['home_heading'] : 'Event Penalis';
+$home_description = isset( $ctx['home_description'] ) ? trim( (string) $ctx['home_description'] ) : '';
+$logo_url         = PENALIS_EVENT_URL . 'assets/images/logo.png';
+$icon_url         = PENALIS_EVENT_URL . 'assets/images/icon.png';
 
 get_header();
 ?>
 <div class="penalis-event-root">
 	<main id="primary" class="pe-container">
-		<header class="pe-hero">
-			<span class="pe-eyebrow">Agenda Luring Komunitas Penalis</span>
-			<h1 class="pe-hero__title">Event Penalis</h1>
-			<p class="pe-hero__subtitle">
-				Ruang temu, bahas karya, dan perayaan sastra luring bersama Komunitas Penalis. Semua acara gratis dan terbuka untuk publik — cukup daftar singkat untuk mengamankan kursi dan menerima tiket QR.
-			</p>
+		<header class="pe-home-header">
+			<h1 class="pe-hero__title"><?php echo esc_html( $home_heading ); ?></h1>
+			<?php if ( '' !== $home_description ) : ?>
+				<p class="pe-hero__subtitle"><?php echo nl2br( esc_html( $home_description ) ); ?></p>
+			<?php endif; ?>
 			<?php if ( current_user_can( 'edit_others_posts' ) ) : ?>
 				<div class="pe-staff-bar">
 					<span class="pe-staff-bar__label">Mode Panitia</span>
@@ -35,133 +37,69 @@ get_header();
 			<?php endif; ?>
 		</header>
 
-		<?php if ( ! empty( $series_list ) ) : ?>
-			<nav class="pe-series-pills" aria-label="Seri Event Penalis">
-				<span class="pe-series-pills__label">Seri:</span>
-				<?php foreach ( $series_list as $series ) : ?>
-					<a class="pe-pill-link" href="<?php echo esc_url( Penalis_Event_Frontend::series_url( (string) $series['slug'] ) ); ?>">
-						<?php echo esc_html( (string) $series['name'] ); ?>
-					</a>
-				<?php endforeach; ?>
-			</nav>
-		<?php endif; ?>
-
-		<section class="pe-section" aria-labelledby="pe-active-heading">
-			<div class="pe-section__header">
-				<h2 id="pe-active-heading" class="pe-section__title">Agenda Mendatang &amp; Dibuka</h2>
-			</div>
-
-			<?php if ( empty( $active_editions ) ) : ?>
+		<section class="pe-segments-section" aria-label="Daftar Segmen Event Penalis">
+			<?php if ( empty( $segments ) ) : ?>
 				<div class="pe-empty-card">
-					<p class="pe-empty-card__title">Belum ada acara yang sedang dibuka saat ini.</p>
+					<p class="pe-empty-card__title">Belum ada segmen acara yang dipublikasikan.</p>
 					<p class="pe-muted">Pantau terus pengumuman agenda terbaru di Instagram @penalis atau kembali ke halaman ini dalam waktu dekat.</p>
 				</div>
 			<?php else : ?>
-				<div class="pe-grid">
-					<?php foreach ( $active_editions as $edition ) : ?>
+				<div class="pe-grid pe-segment-grid">
+					<?php foreach ( $segments as $segment ) : ?>
 						<?php
-						$url        = Penalis_Event_Frontend::edition_url( (string) $edition['series_slug'], (string) $edition['slug'] );
-						$date_label = Penalis_Event_Policy::format_indonesian_date( (string) ( $edition['event_date'] ?? '' ) );
-						$time_label = Penalis_Event_Policy::format_time_range( (string) ( $edition['start_time'] ?? '' ), (string) ( $edition['end_time'] ?? '' ) );
-						$cap        = max( 1, (int) $edition['capacity'] );
-						$reg        = min( $cap, (int) $edition['registration_count'] );
-						$pct        = (int) round( ( $reg / $cap ) * 100 );
-						$status     = (string) $edition['status'];
+						$seg_url         = Penalis_Event_Frontend::series_url( (string) $segment['slug'] );
+						$thumb_url       = (string) ( $segment['thumbnail_url'] ?? '' );
+						$description     = trim( (string) ( $segment['description'] ?? '' ) );
+						$total_fragments = (int) ( $segment['total_fragments'] ?? 0 );
 						?>
-						<article class="pe-card pe-event-card">
-							<div class="pe-event-card__top">
-								<span class="pe-badge pe-badge--<?php echo esc_attr( $status ); ?>">
-									<?php echo esc_html( Penalis_Event_Policy::edition_status_label( $status ) ); ?>
-								</span>
-								<a class="pe-event-card__series" href="<?php echo esc_url( Penalis_Event_Frontend::series_url( (string) $edition['series_slug'] ) ); ?>">
-									<?php echo esc_html( (string) $edition['series_name'] ); ?>
-								</a>
-							</div>
-
-							<h3 class="pe-event-card__title">
-								<a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( (string) $edition['name'] ); ?></a>
-							</h3>
-
-							<dl class="pe-meta-list">
-								<?php if ( '' !== $date_label ) : ?>
-									<div class="pe-meta-list__row">
-										<dt>Tanggal</dt>
-										<dd><?php echo esc_html( $date_label ); ?></dd>
+						<article class="pe-segment-card">
+							<a class="pe-segment-card__media" href="<?php echo esc_url( $seg_url ); ?>" tabindex="-1" aria-hidden="true">
+								<?php if ( '' !== $thumb_url ) : ?>
+									<img
+										src="<?php echo esc_url( $thumb_url ); ?>"
+										alt="<?php echo esc_attr( (string) $segment['name'] ); ?>"
+										class="pe-segment-card__img"
+										loading="lazy"
+									>
+								<?php else : ?>
+									<div class="pe-segment-card__placeholder">
+										<img src="<?php echo esc_url( $icon_url ); ?>" alt="" class="pe-segment-card__watermark" loading="lazy">
+										<img src="<?php echo esc_url( $logo_url ); ?>" alt="" class="pe-segment-card__brand-logo" loading="lazy">
 									</div>
 								<?php endif; ?>
-								<?php if ( '' !== $time_label ) : ?>
-									<div class="pe-meta-list__row">
-										<dt>Waktu</dt>
-										<dd><?php echo esc_html( $time_label ); ?></dd>
-									</div>
-								<?php endif; ?>
-								<?php if ( ! empty( $edition['venue'] ) ) : ?>
-									<div class="pe-meta-list__row">
-										<dt>Lokasi</dt>
-										<dd><?php echo esc_html( (string) $edition['venue'] ); ?></dd>
-									</div>
-								<?php endif; ?>
-							</dl>
+							</a>
 
-							<div class="pe-capacity">
-								<div class="pe-capacity__row">
-									<span>Kuota terisi</span>
-									<strong><?php echo esc_html( $reg . ' / ' . $cap ); ?></strong>
+							<div class="pe-segment-card__body">
+								<h2 class="pe-segment-card__title">
+									<a href="<?php echo esc_url( $seg_url ); ?>"><?php echo esc_html( (string) $segment['name'] ); ?></a>
+								</h2>
+
+								<?php if ( '' !== $description ) : ?>
+									<p class="pe-segment-card__desc"><?php echo esc_html( $description ); ?></p>
+								<?php else : ?>
+									<p class="pe-segment-card__desc">Agenda luring Komunitas Penalis. Lihat daftar fragmen, jadwal terbaru, dan pendaftaran peserta.</p>
+								<?php endif; ?>
+
+								<div class="pe-segment-card__footer">
+									<a class="pe-btn pe-btn--primary pe-btn--sm" href="<?php echo esc_url( $seg_url ); ?>">
+										<span>Detail Event</span>
+										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+											<line x1="5" y1="12" x2="19" y2="12" />
+											<polyline points="12 5 19 12 12 19" />
+										</svg>
+									</a>
+									<?php if ( $total_fragments > 0 ) : ?>
+										<span class="pe-segment-card__count">
+											<?php echo esc_html( $total_fragments . ' Fragmen' ); ?>
+										</span>
+									<?php endif; ?>
 								</div>
-								<div class="pe-progress" role="progressbar" aria-valuenow="<?php echo esc_attr( (string) $pct ); ?>" aria-valuemin="0" aria-valuemax="100">
-									<div class="pe-progress__bar" style="width: <?php echo esc_attr( (string) $pct ); ?>%;"></div>
-								</div>
-							</div>
-
-							<div class="pe-event-card__footer">
-								<a class="pe-btn <?php echo Penalis_Event_Policy::STATUS_OPEN === $status ? 'pe-btn--primary' : 'pe-btn--secondary'; ?> pe-btn--full" href="<?php echo esc_url( $url ); ?>">
-									<?php echo Penalis_Event_Policy::STATUS_OPEN === $status ? 'Daftar Sekarang' : 'Lihat Detail Acara'; ?>
-								</a>
 							</div>
 						</article>
 					<?php endforeach; ?>
 				</div>
 			<?php endif; ?>
 		</section>
-
-		<?php if ( ! empty( $past_editions ) ) : ?>
-			<section class="pe-section" aria-labelledby="pe-past-heading">
-				<div class="pe-section__header">
-					<h2 id="pe-past-heading" class="pe-section__title">Arsip Acara Sebelumnya</h2>
-				</div>
-				<div class="pe-past-list">
-					<?php foreach ( $past_editions as $edition ) : ?>
-						<?php
-						$url        = Penalis_Event_Frontend::edition_url( (string) $edition['series_slug'], (string) $edition['slug'] );
-						$date_label = Penalis_Event_Policy::format_indonesian_date( (string) ( $edition['event_date'] ?? '' ) );
-						$status     = (string) $edition['status'];
-						?>
-						<article class="pe-card pe-past-item">
-							<div>
-								<div class="pe-past-item__meta">
-									<span class="pe-badge pe-badge--<?php echo esc_attr( $status ); ?>">
-										<?php echo esc_html( Penalis_Event_Policy::edition_status_label( $status ) ); ?>
-									</span>
-									<span><?php echo esc_html( (string) $edition['series_name'] ); ?></span>
-									<?php if ( '' !== $date_label ) : ?>
-										<span>&middot; <?php echo esc_html( $date_label ); ?></span>
-									<?php endif; ?>
-								</div>
-								<h3 class="pe-past-item__title">
-									<a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( (string) $edition['name'] ); ?></a>
-								</h3>
-							</div>
-							<div class="pe-past-item__actions">
-								<?php if ( ! empty( $edition['documentation_url'] ) ) : ?>
-									<a class="pe-btn pe-btn--sm pe-btn--secondary" href="<?php echo esc_url( (string) $edition['documentation_url'] ); ?>" target="_blank" rel="noopener noreferrer">Dokumentasi</a>
-								<?php endif; ?>
-								<a class="pe-btn pe-btn--sm pe-btn--ghost" href="<?php echo esc_url( $url ); ?>">Detail</a>
-							</div>
-						</article>
-					<?php endforeach; ?>
-				</div>
-			</section>
-		<?php endif; ?>
 	</main>
 </div>
 <?php

@@ -65,26 +65,30 @@ final class Penalis_Event_Repository {
 	}
 
 	/**
-	 * Create or update an event series.
+	 * Create or update an event segment (series).
 	 *
-	 * @param array<string,mixed> $data Series fields (`id`, `name`, `slug`, `description`).
-	 * @return int|WP_Error Saved series ID or error.
+	 * @param array<string,mixed> $data Segment fields (`id`, `name`, `slug`, `description`, `thumbnail_id`).
+	 * @return int|WP_Error Saved segment ID or error.
 	 */
 	public static function save_series( array $data ) {
 		global $wpdb;
-		$table = Penalis_Event_Schema::series_table();
-		$id    = isset( $data['id'] ) ? max( 0, (int) $data['id'] ) : 0;
-		$name  = trim( sanitize_text_field( (string) ( $data['name'] ?? '' ) ) );
-		$slug  = Penalis_Event_Policy::normalize_slug( '' !== trim( (string) ( $data['slug'] ?? '' ) ) ? (string) $data['slug'] : $name );
-		$desc  = trim( sanitize_textarea_field( (string) ( $data['description'] ?? '' ) ) );
+		$table    = Penalis_Event_Schema::series_table();
+		$id       = isset( $data['id'] ) ? max( 0, (int) $data['id'] ) : 0;
+		$name     = trim( sanitize_text_field( (string) ( $data['name'] ?? '' ) ) );
+		$slug     = Penalis_Event_Policy::normalize_slug( '' !== trim( (string) ( $data['slug'] ?? '' ) ) ? (string) $data['slug'] : $name );
+		$desc     = trim( sanitize_textarea_field( (string) ( $data['description'] ?? '' ) ) );
+		$thumb_id = isset( $data['thumbnail_id'] ) ? max( 0, (int) $data['thumbnail_id'] ) : 0;
+		if ( $thumb_id > 0 && ( ! function_exists( 'wp_attachment_is_image' ) || ! wp_attachment_is_image( $thumb_id ) ) ) {
+			$thumb_id = 0;
+		}
 
 		if ( '' === $name || '' === $slug ) {
-			return new WP_Error( 'invalid_series', 'Nama dan slug seri event wajib diisi.' );
+			return new WP_Error( 'invalid_series', 'Nama dan slug segmen event wajib diisi.' );
 		}
 
 		$existing = self::get_series_by_slug( $slug );
 		if ( $existing && (int) $existing['id'] !== $id ) {
-			return new WP_Error( 'duplicate_slug', 'Slug seri event sudah digunakan. Pilih slug lain.' );
+			return new WP_Error( 'duplicate_slug', 'Slug segmen event sudah digunakan. Pilih slug lain.' );
 		}
 
 		$now = gmdate( 'Y-m-d H:i:s' );
@@ -93,32 +97,34 @@ final class Penalis_Event_Repository {
 			$updated = $wpdb->update(
 				$table,
 				array(
-					'name'        => $name,
-					'slug'        => $slug,
-					'description' => $desc,
-					'updated_at'  => $now,
+					'name'         => $name,
+					'slug'         => $slug,
+					'description'  => $desc,
+					'thumbnail_id' => $thumb_id,
+					'updated_at'   => $now,
 				),
 				array( 'id' => $id ),
-				array( '%s', '%s', '%s', '%s' ),
+				array( '%s', '%s', '%s', '%d', '%s' ),
 				array( '%d' )
 			);
-			return false === $updated ? new WP_Error( 'db_error', 'Gagal memperbarui seri event.' ) : $id;
+			return false === $updated ? new WP_Error( 'db_error', 'Gagal memperbarui segmen event.' ) : $id;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$inserted = $wpdb->insert(
 			$table,
 			array(
-				'name'        => $name,
-				'slug'        => $slug,
-				'description' => $desc,
-				'created_at'  => $now,
-				'updated_at'  => $now,
+				'name'         => $name,
+				'slug'         => $slug,
+				'description'  => $desc,
+				'thumbnail_id' => $thumb_id,
+				'created_at'   => $now,
+				'updated_at'   => $now,
 			),
-			array( '%s', '%s', '%s', '%s', '%s' )
+			array( '%s', '%s', '%s', '%d', '%s', '%s' )
 		);
 
-		return false === $inserted ? new WP_Error( 'db_error', 'Gagal membuat seri event baru.' ) : (int) $wpdb->insert_id;
+		return false === $inserted ? new WP_Error( 'db_error', 'Gagal membuat segmen event baru.' ) : (int) $wpdb->insert_id;
 	}
 
 	/* =====================================================================
@@ -253,7 +259,7 @@ final class Penalis_Event_Repository {
 		$inv_cfg = Penalis_Event_Policy::sanitize_invitation_config( $data['invitation_config'] ?? null );
 
 		if ( $series_id <= 0 || ! self::get_series( $series_id ) ) {
-			return new WP_Error( 'invalid_series', 'Pilih seri event yang valid.' );
+			return new WP_Error( 'invalid_series', 'Pilih segmen event yang valid.' );
 		}
 
 		if ( '' === $name || '' === $slug ) {
@@ -279,7 +285,7 @@ final class Penalis_Event_Repository {
 			)
 		);
 		if ( $dup_id > 0 ) {
-			return new WP_Error( 'duplicate_slug', 'Slug Fragmen ini sudah dipakai dalam seri yang sama.' );
+			return new WP_Error( 'duplicate_slug', 'Slug Fragmen ini sudah dipakai dalam segmen yang sama.' );
 		}
 
 		$now = gmdate( 'Y-m-d H:i:s' );
@@ -287,7 +293,7 @@ final class Penalis_Event_Repository {
 		if ( $id > 0 ) {
 			$existing = self::get_edition( $id );
 			if ( ! $existing ) {
-				return new WP_Error( 'not_found', 'Edisi event tidak ditemukan.' );
+				return new WP_Error( 'not_found', 'Fragmen event tidak ditemukan.' );
 			}
 			if ( $capacity < (int) $existing['registration_count'] ) {
 				return new WP_Error(
@@ -367,7 +373,7 @@ final class Penalis_Event_Repository {
 		global $wpdb;
 		$edition = self::get_edition( $edition_id );
 		if ( ! $edition ) {
-			return new WP_Error( 'not_found', 'Edisi event tidak ditemukan.' );
+			return new WP_Error( 'not_found', 'Fragmen event tidak ditemukan.' );
 		}
 
 		$status = sanitize_key( (string) $status );

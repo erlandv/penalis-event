@@ -85,6 +85,51 @@
 		});
 	}
 
+	// Segment thumbnail Media Library picker on Segmen Event screen
+	var seriesThumbBtn = document.getElementById('pe-pick-series-thumb-btn');
+	var seriesThumbClear = document.getElementById('pe-clear-series-thumb-btn');
+	var seriesThumbId = document.getElementById('pe-series-thumb-id');
+	var seriesThumbWrap = document.getElementById('pe-series-thumb-preview');
+	var seriesThumbImg = document.getElementById('pe-series-thumb-img');
+
+	if (seriesThumbBtn && seriesThumbId && seriesThumbWrap && seriesThumbImg && window.wp && window.wp.media) {
+		var seriesThumbFrame = null;
+		seriesThumbBtn.addEventListener('click', function () {
+			if (!seriesThumbFrame) {
+				seriesThumbFrame = window.wp.media({
+					title: 'Pilih Thumbnail Segmen Event',
+					button: { text: 'Gunakan Thumbnail Ini' },
+					library: { type: 'image' },
+					multiple: false
+				});
+
+				seriesThumbFrame.on('select', function () {
+					var att = seriesThumbFrame.state().get('selection').first().toJSON();
+					if (att && att.id && att.url) {
+						seriesThumbId.value = String(att.id);
+						seriesThumbImg.src = att.url;
+						seriesThumbWrap.hidden = false;
+						seriesThumbBtn.textContent = 'Ganti Thumbnail';
+						if (seriesThumbClear) {
+							seriesThumbClear.hidden = false;
+						}
+					}
+				});
+			}
+			seriesThumbFrame.open();
+		});
+	}
+
+	if (seriesThumbClear && seriesThumbId && seriesThumbWrap && seriesThumbImg && seriesThumbBtn) {
+		seriesThumbClear.addEventListener('click', function () {
+			seriesThumbId.value = '0';
+			seriesThumbImg.src = '';
+			seriesThumbWrap.hidden = true;
+			seriesThumbClear.hidden = true;
+			seriesThumbBtn.textContent = 'Pilih Thumbnail';
+		});
+	}
+
 	// Custom Canva Story (9:16) Invitation Template Editor on Edition Form
 	var tplRoot = document.getElementById('pe-tpl-editor');
 	if (tplRoot) {

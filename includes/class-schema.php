@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class Penalis_Event_Schema {
 
-	public const SCHEMA_VERSION        = '2';
+	public const SCHEMA_VERSION        = '3';
 	public const OPTION_SCHEMA_VERSION = 'penalis_event_schema_version';
 	public const OPTION_SETTINGS       = 'penalis_event_settings';
 	public const OPTION_REMOVE_DATA    = 'penalis_event_remove_data_on_uninstall';
@@ -105,6 +105,7 @@ final class Penalis_Event_Schema {
 			name varchar(160) NOT NULL,
 			slug varchar(160) NOT NULL,
 			description text NULL,
+			thumbnail_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),
@@ -179,12 +180,14 @@ final class Penalis_Event_Schema {
 	 */
 	public static function settings() {
 		$defaults = array(
-			'qris_attachment_id'    => 0,
-			'privacy_url'           => '/kebijakan-privasi/',
-			'default_categories'    => Penalis_Event_Policy::default_attendance_categories(),
-			'donation_enabled'      => true,
-			'donation_heading'      => 'Dukung Sesuka Hati',
-			'donation_description'  => 'Acara ini gratis. Jika berkenan, kamu dapat mendukung kami dengan berdonasi sesuka hati melalui QRIS.',
+			'home_heading'         => 'Event Penalis',
+			'home_description'     => 'Ruang temu luring untuk merayakan karya tulis, membedah gagasan, dan saling menyapa bersama para pegiat literasi Penalis. Pilih segmen acara di bawah untuk melihat jadwal fragmen dan mendaftar.',
+			'qris_attachment_id'   => 0,
+			'privacy_url'          => '/kebijakan-privasi/',
+			'default_categories'   => Penalis_Event_Policy::default_attendance_categories(),
+			'donation_enabled'     => true,
+			'donation_heading'     => 'Dukung Sesuka Hati',
+			'donation_description' => 'Acara ini gratis. Jika berkenan, kamu dapat mendukung kami dengan berdonasi sesuka hati melalui QRIS.',
 		);
 
 		$stored = get_option( self::OPTION_SETTINGS, array() );
@@ -193,6 +196,8 @@ final class Penalis_Event_Schema {
 		}
 
 		$merged                       = array_merge( $defaults, $stored );
+		$merged['home_heading']       = '' !== trim( (string) $merged['home_heading'] ) ? trim( (string) $merged['home_heading'] ) : $defaults['home_heading'];
+		$merged['home_description']   = trim( (string) $merged['home_description'] );
 		$merged['qris_attachment_id'] = max( 0, (int) $merged['qris_attachment_id'] );
 		$merged['donation_enabled']   = ! empty( $merged['donation_enabled'] );
 		if ( empty( $merged['default_categories'] ) || ! is_array( $merged['default_categories'] ) ) {

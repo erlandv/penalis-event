@@ -166,6 +166,12 @@
 	margin-bottom: 1.75rem;
 }
 
+.penalis-event-root .pe-home-header {
+	padding-bottom: 1.5rem;
+	margin-bottom: 1.75rem;
+	border-bottom: 1px solid var(--penalis-border);
+}
+
 .penalis-event-root .pe-hero--compact {
 	margin-bottom: 1.5rem;
 }
@@ -387,6 +393,141 @@
 .penalis-event-root .pe-event-card__footer {
 	margin-top: auto;
 	padding-top: 0.35rem;
+}
+
+/* Public Segment Catalog Cards (`/event/`) */
+.penalis-event-root .pe-segment-card {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	background: var(--penalis-surface-alt);
+	border: 1px solid var(--penalis-border);
+	border-radius: var(--penalis-radius);
+	overflow: hidden;
+	box-shadow: var(--penalis-shadow);
+	transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.penalis-event-root .pe-segment-card:hover {
+	transform: translateY(-2px);
+	box-shadow: var(--penalis-shadow-hover);
+	border-color: var(--penalis-border-hover);
+}
+
+.penalis-event-root a.pe-segment-card__media {
+	position: relative;
+	display: block;
+	aspect-ratio: 16 / 10;
+	background: var(--penalis-fill-strong);
+	overflow: hidden;
+	text-decoration: none;
+	border-bottom: 1px solid var(--penalis-border);
+}
+
+.penalis-event-root img.pe-segment-card__img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 0.25s ease;
+}
+
+.penalis-event-root .pe-segment-card:hover img.pe-segment-card__img {
+	transform: scale(1.02);
+}
+
+.penalis-event-root .pe-segment-card__placeholder {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: linear-gradient(125deg, #f3ecff 0%, #ede9fe 52%, #fef3c7 100%);
+	overflow: hidden;
+}
+
+.penalis-event-root img.pe-segment-card__watermark {
+	position: absolute;
+	width: 132px;
+	height: 132px;
+	object-fit: contain;
+	opacity: 0.16;
+	pointer-events: none;
+	user-select: none;
+}
+
+.penalis-event-root img.pe-segment-card__brand-logo {
+	position: relative;
+	z-index: 1;
+	height: 36px;
+	width: auto;
+	max-width: 62%;
+	object-fit: contain;
+	transition: transform 0.22s ease;
+}
+
+.penalis-event-root .pe-segment-card:hover img.pe-segment-card__brand-logo {
+	transform: scale(1.03);
+}
+
+.penalis-event-root .pe-segment-card__body {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	padding: 1.25rem 1.35rem 1.35rem;
+}
+
+.penalis-event-root h2.pe-segment-card__title {
+	margin: 0 0 0.55rem;
+	font-size: 1.22rem;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--penalis-text);
+}
+
+.penalis-event-root h2.pe-segment-card__title a {
+	color: var(--penalis-text);
+	text-decoration: none;
+}
+
+.penalis-event-root h2.pe-segment-card__title a:hover {
+	color: var(--penalis-accent);
+	text-decoration: none;
+}
+
+.penalis-event-root h2.pe-segment-card__title a:focus-visible {
+	outline: 2px solid var(--penalis-accent);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+.penalis-event-root .pe-segment-card__desc {
+	margin: 0 0 1.25rem;
+	font-size: 0.9rem;
+	line-height: 1.6;
+	color: var(--penalis-muted);
+	display: -webkit-box;
+	-webkit-line-clamp: 4;
+	line-clamp: 4;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.penalis-event-root .pe-segment-card__footer {
+	margin-top: auto;
+	padding-top: 0.85rem;
+	border-top: 1px solid var(--penalis-border);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.penalis-event-root .pe-segment-card__count {
+	font-size: 0.8125rem;
+	font-weight: 500;
+	color: var(--penalis-muted);
 }
 
 /* Meta lists */

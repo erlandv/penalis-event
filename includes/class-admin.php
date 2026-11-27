@@ -70,8 +70,8 @@ final class Penalis_Event_Admin {
 
 		add_submenu_page(
 			self::MENU_SLUG,
-			'Seri Event — Penalis Event',
-			'Seri Event',
+			'Segmen Event — Penalis Event',
+			'Segmen Event',
 			'edit_others_posts',
 			self::SERIES_SLUG,
 			array( __CLASS__, 'render_series_page' )
@@ -115,7 +115,11 @@ final class Penalis_Event_Admin {
 			is_readable( $css_path ) ? (string) filemtime( $css_path ) : PENALIS_EVENT_VERSION
 		);
 
-		if ( false !== strpos( (string) $hook, self::SETTINGS_SLUG ) || false !== strpos( (string) $hook, self::MENU_SLUG ) ) {
+		if (
+			false !== strpos( (string) $hook, self::SETTINGS_SLUG )
+			|| false !== strpos( (string) $hook, self::MENU_SLUG )
+			|| false !== strpos( (string) $hook, self::SERIES_SLUG )
+		) {
 			wp_enqueue_media();
 		}
 
@@ -181,7 +185,7 @@ final class Penalis_Event_Admin {
 			<div class="pe-admin-header">
 				<div>
 					<h1>Penalis Event</h1>
-					<p class="pe-admin-subtitle">Kelola seri acara luring, kuota pendaftaran, tiket QR, dan kehadiran peserta langsung dari WordPress.</p>
+					<p class="pe-admin-subtitle">Kelola segmen acara luring, fragmen, kuota pendaftaran, tiket QR, dan kehadiran peserta langsung dari WordPress.</p>
 				</div>
 				<div class="pe-admin-actions">
 					<a class="button" href="<?php echo esc_url( Penalis_Event_Frontend::events_home_url() ); ?>" target="_blank" rel="noopener noreferrer">Lihat Halaman Publik</a>
@@ -194,7 +198,7 @@ final class Penalis_Event_Admin {
 
 			<div class="pe-stat-grid">
 				<div class="pe-stat-card">
-					<span class="pe-stat-card__label">Seri Event</span>
+					<span class="pe-stat-card__label">Segmen Event</span>
 					<strong class="pe-stat-card__value"><?php echo esc_html( (string) count( $series_list ) ); ?></strong>
 				</div>
 				<div class="pe-stat-card">
@@ -213,14 +217,14 @@ final class Penalis_Event_Admin {
 
 			<?php if ( empty( $series_list ) ) : ?>
 				<div class="pe-admin-card pe-admin-empty">
-					<h2>Mulai dengan Membuat Seri Event</h2>
-					<p>Seri Event mengelompokkan acara rutin seperti <em>Hari Raya Tulisan</em>, <em>Bahas Karya</em>, atau <em>Tahoe Isi</em>. Setelah membuat seri, kamu dapat menambahkan Fragmen (edisi acara).</p>
-					<a class="button button-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SERIES_SLUG ) ); ?>">Buat Seri Event Pertama</a>
+					<h2>Mulai dengan Membuat Segmen Event</h2>
+					<p>Segmen Event adalah nama acara rutin Penalis seperti <em>Hari Raya Tulisan</em>, <em>Bahas Karya</em>, atau <em>Tahoe Isi</em>. Setelah membuat segmen, kamu dapat menambahkan Fragmen di dalamnya.</p>
+					<a class="button button-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SERIES_SLUG ) ); ?>">Buat Segmen Event Pertama</a>
 				</div>
 			<?php elseif ( empty( $editions ) ) : ?>
 				<div class="pe-admin-card pe-admin-empty">
 					<h2>Belum Ada Fragmen Event</h2>
-					<p>Seri event sudah siap. Buat Fragmen pertama agar formulir pendaftaran publik mulai tersedia.</p>
+					<p>Segmen event sudah siap. Buat Fragmen pertama agar formulir pendaftaran publik mulai tersedia.</p>
 					<a class="button button-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::MENU_SLUG . '&view=edition-form' ) ); ?>">+ Buat Fragmen Pertama</a>
 				</div>
 			<?php else : ?>
@@ -327,8 +331,8 @@ final class Penalis_Event_Admin {
 
 			<?php if ( empty( $series_list ) ) : ?>
 				<div class="pe-admin-card pe-admin-empty">
-					<p>Kamu perlu membuat minimal satu <strong>Seri Event</strong> terlebih dahulu sebelum membuat Fragmen.</p>
-					<a class="button button-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SERIES_SLUG ) ); ?>">Buka Seri Event</a>
+					<p>Kamu perlu membuat minimal satu <strong>Segmen Event</strong> terlebih dahulu sebelum membuat Fragmen.</p>
+					<a class="button button-primary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SERIES_SLUG ) ); ?>">Buka Segmen Event</a>
 				</div>
 			<?php else : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="pe-admin-card pe-admin-form">
@@ -338,7 +342,7 @@ final class Penalis_Event_Admin {
 
 					<table class="form-table" role="presentation">
 						<tr>
-							<th scope="row"><label for="pe-ed-series">Seri Event *</label></th>
+							<th scope="row"><label for="pe-ed-series">Segmen Event *</label></th>
 							<td>
 								<select id="pe-ed-series" name="series_id" required class="regular-text">
 									<?php foreach ( $series_list as $series ) : ?>
@@ -350,16 +354,16 @@ final class Penalis_Event_Admin {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="pe-ed-name">Nama Fragmen / Edisi *</label></th>
+							<th scope="row"><label for="pe-ed-name">Nama Fragmen *</label></th>
 							<td>
-								<input id="pe-ed-name" name="name" type="text" required class="regular-text" value="<?php echo esc_attr( (string) ( $edition['name'] ?? '' ) ); ?>" placeholder="Contoh: Fragmen 2: Merawat Kata di Ruang Kota" data-pe-slug-source="#pe-ed-slug">
+								<input id="pe-ed-name" name="name" type="text" required class="regular-text" value="<?php echo esc_attr( (string) ( $edition['name'] ?? '' ) ); ?>" placeholder="Contoh: Fragmen 2" data-pe-slug-source="#pe-ed-slug">
 							</td>
 						</tr>
 						<tr>
 							<th scope="row"><label for="pe-ed-slug">Slug URL *</label></th>
 							<td>
 								<input id="pe-ed-slug" name="slug" type="text" required class="regular-text" value="<?php echo esc_attr( (string) ( $edition['slug'] ?? '' ) ); ?>" placeholder="fragmen-2" <?php echo $edition ? 'data-pe-slug-locked="1"' : ''; ?>>
-								<p class="description">Menjadi bagian URL: <code>/event/&lt;seri&gt;/&lt;slug&gt;/</code></p>
+								<p class="description">Menjadi bagian URL: <code>/event/&lt;segmen&gt;/&lt;slug&gt;/</code></p>
 							</td>
 						</tr>
 						<tr>
@@ -797,12 +801,19 @@ final class Penalis_Event_Admin {
 			$sid            = (int) $ed['series_id'];
 			$counts[ $sid ] = ( $counts[ $sid ] ?? 0 ) + 1;
 		}
+		$edit_thumb_id  = (int) ( $editing['thumbnail_id'] ?? 0 );
+		$edit_thumb_url = ( $edit_thumb_id > 0 && wp_attachment_is_image( $edit_thumb_id ) )
+			? (string) wp_get_attachment_image_url( $edit_thumb_id, 'medium' )
+			: '';
+		if ( '' === $edit_thumb_url ) {
+			$edit_thumb_id = 0;
+		}
 		?>
 		<div class="wrap pe-admin-wrap">
 			<div class="pe-admin-header">
 				<div>
-					<h1>Seri Event</h1>
-					<p class="pe-admin-subtitle">Kelompokkan agenda rutin Penalis (contoh: Hari Raya Tulisan, Bahas Karya, Tahoe Isi).</p>
+					<h1>Segmen Event</h1>
+					<p class="pe-admin-subtitle">Kelola nama segmen acara Penalis (contoh: Hari Raya Tulisan, Bahas Karya, Tahoe Isi) yang tampil di halaman <code>/event/</code>.</p>
 				</div>
 			</div>
 
@@ -810,14 +821,14 @@ final class Penalis_Event_Admin {
 
 			<div class="pe-two-col">
 				<div class="pe-admin-card">
-					<h2><?php echo $editing ? 'Edit Seri Event' : 'Tambah Seri Event Baru'; ?></h2>
+					<h2><?php echo $editing ? 'Edit Segmen Event' : 'Tambah Segmen Event Baru'; ?></h2>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="pe-stack-form">
 						<input type="hidden" name="action" value="penalis_event_save_series">
 						<input type="hidden" name="id" value="<?php echo esc_attr( (string) ( $editing['id'] ?? 0 ) ); ?>">
 						<?php wp_nonce_field( 'penalis_event_save_series' ); ?>
 
 						<div class="pe-admin-field">
-							<label for="pe-s-name">Nama Seri *</label>
+							<label for="pe-s-name">Nama Segmen *</label>
 							<input id="pe-s-name" name="name" type="text" required class="widefat" value="<?php echo esc_attr( (string) ( $editing['name'] ?? '' ) ); ?>" placeholder="Contoh: Hari Raya Tulisan" data-pe-slug-source="#pe-s-slug">
 						</div>
 
@@ -829,11 +840,28 @@ final class Penalis_Event_Admin {
 
 						<div class="pe-admin-field">
 							<label for="pe-s-desc">Deskripsi Singkat</label>
-							<textarea id="pe-s-desc" name="description" rows="4" class="widefat" placeholder="Gambaran umum tentang seri acara ini..."><?php echo esc_textarea( (string) ( $editing['description'] ?? '' ) ); ?></textarea>
+							<textarea id="pe-s-desc" name="description" rows="4" class="widefat" placeholder="Gambaran umum tentang segmen acara ini..."><?php echo esc_textarea( (string) ( $editing['description'] ?? '' ) ); ?></textarea>
+						</div>
+
+						<div class="pe-admin-field">
+							<label>Thumbnail Segmen (Opsional)</label>
+							<input type="hidden" id="pe-series-thumb-id" name="thumbnail_id" value="<?php echo esc_attr( (string) $edit_thumb_id ); ?>">
+							<div class="pe-series-thumb-preview" id="pe-series-thumb-preview" <?php echo '' === $edit_thumb_url ? 'hidden' : ''; ?>>
+								<img id="pe-series-thumb-img" src="<?php echo esc_url( $edit_thumb_url ); ?>" alt="Pratinjau thumbnail segmen">
+							</div>
+							<div class="pe-row-actions">
+								<button type="button" class="button" id="pe-pick-series-thumb-btn">
+									<?php echo '' !== $edit_thumb_url ? 'Ganti Thumbnail' : 'Pilih Thumbnail'; ?>
+								</button>
+								<button type="button" class="button button-link-delete" id="pe-clear-series-thumb-btn" <?php echo '' === $edit_thumb_url ? 'hidden' : ''; ?>>
+									Hapus
+								</button>
+							</div>
+							<p class="description">Rasio disarankan 16:10 (mis. 1200&times;750px). Jika kosong, otomatis menampilkan tampilan brand Penalis.</p>
 						</div>
 
 						<div class="pe-row-actions">
-							<button type="submit" class="button button-primary"><?php echo $editing ? 'Simpan Seri' : 'Tambah Seri'; ?></button>
+							<button type="submit" class="button button-primary"><?php echo $editing ? 'Simpan Segmen' : 'Tambah Segmen'; ?></button>
 							<?php if ( $editing ) : ?>
 								<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::SERIES_SLUG ) ); ?>">Batal Edit</a>
 							<?php endif; ?>
@@ -845,7 +873,7 @@ final class Penalis_Event_Admin {
 					<table class="wp-list-table widefat fixed striped pe-admin-table">
 						<thead>
 							<tr>
-								<th>Nama Seri</th>
+								<th>Nama Segmen</th>
 								<th style="width: 24%;">Slug</th>
 								<th style="width: 14%;">Fragmen</th>
 								<th style="width: 24%;">Tindakan</th>
@@ -853,15 +881,28 @@ final class Penalis_Event_Admin {
 						</thead>
 						<tbody>
 							<?php if ( empty( $series_list ) ) : ?>
-								<tr><td colspan="4">Belum ada seri event. Tambahkan seri pertama di sebelah kiri.</td></tr>
+								<tr><td colspan="4">Belum ada segmen event. Tambahkan segmen pertama di sebelah kiri.</td></tr>
 							<?php else : ?>
 								<?php foreach ( $series_list as $series ) : ?>
+									<?php
+									$row_thumb_id  = (int) ( $series['thumbnail_id'] ?? 0 );
+									$row_thumb_url = ( $row_thumb_id > 0 && wp_attachment_is_image( $row_thumb_id ) )
+										? (string) wp_get_attachment_image_url( $row_thumb_id, 'thumbnail' )
+										: '';
+									?>
 									<tr>
 										<td>
-											<strong><?php echo esc_html( (string) $series['name'] ); ?></strong>
-											<?php if ( ! empty( $series['description'] ) ) : ?>
-												<div class="pe-admin-muted"><?php echo esc_html( wp_trim_words( (string) $series['description'], 18 ) ); ?></div>
-											<?php endif; ?>
+											<div class="pe-series-row-title">
+												<?php if ( '' !== $row_thumb_url ) : ?>
+													<img src="<?php echo esc_url( $row_thumb_url ); ?>" alt="" class="pe-series-row-thumb">
+												<?php endif; ?>
+												<div>
+													<strong><?php echo esc_html( (string) $series['name'] ); ?></strong>
+													<?php if ( ! empty( $series['description'] ) ) : ?>
+														<div class="pe-admin-muted"><?php echo esc_html( wp_trim_words( (string) $series['description'], 18 ) ); ?></div>
+													<?php endif; ?>
+												</div>
+											</div>
 										</td>
 										<td><code><?php echo esc_html( (string) $series['slug'] ); ?></code></td>
 										<td><?php echo esc_html( (string) ( $counts[ (int) $series['id'] ] ?? 0 ) ); ?></td>
@@ -945,6 +986,20 @@ final class Penalis_Event_Admin {
 				<?php wp_nonce_field( 'penalis_event_save_settings' ); ?>
 
 				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="pe-set-home-head">Judul Halaman Event</label></th>
+						<td>
+							<input id="pe-set-home-head" name="home_heading" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['home_heading'] ); ?>" placeholder="Event Penalis">
+							<p class="description">Ditampilkan sebagai judul utama di halaman publik <code>/event/</code>.</p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="pe-set-home-desc">Deskripsi Halaman Event</label></th>
+						<td>
+							<textarea id="pe-set-home-desc" name="home_description" rows="3" class="large-text" placeholder="Teks pengantar singkat di bawah judul Event Penalis..."><?php echo esc_textarea( (string) $settings['home_description'] ); ?></textarea>
+							<p class="description">Tampil di bawah judul halaman <code>/event/</code> sekaligus digunakan sebagai meta deskripsi saat tautan dibagikan.</p>
+						</td>
+					</tr>
 					<tr>
 						<th scope="row">Donasi QRIS</th>
 						<td>
@@ -1030,10 +1085,11 @@ final class Penalis_Event_Admin {
 
 		$result = Penalis_Event_Repository::save_series(
 			array(
-				'id'          => isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0,
-				'name'        => isset( $_POST['name'] ) ? wp_unslash( $_POST['name'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				'slug'        => isset( $_POST['slug'] ) ? wp_unslash( $_POST['slug'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-				'description' => isset( $_POST['description'] ) ? wp_unslash( $_POST['description'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'id'           => isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0,
+				'name'         => isset( $_POST['name'] ) ? wp_unslash( $_POST['name'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'slug'         => isset( $_POST['slug'] ) ? wp_unslash( $_POST['slug'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'description'  => isset( $_POST['description'] ) ? wp_unslash( $_POST['description'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'thumbnail_id' => isset( $_POST['thumbnail_id'] ) ? absint( $_POST['thumbnail_id'] ) : 0,
 			)
 		);
 
@@ -1264,6 +1320,8 @@ final class Penalis_Event_Admin {
 		check_admin_referer( 'penalis_event_save_settings' );
 
 		$settings = array(
+			'home_heading'         => isset( $_POST['home_heading'] ) ? sanitize_text_field( wp_unslash( $_POST['home_heading'] ) ) : 'Event Penalis',
+			'home_description'     => isset( $_POST['home_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['home_description'] ) ) : '',
 			'qris_attachment_id'   => isset( $_POST['qris_attachment_id'] ) ? absint( $_POST['qris_attachment_id'] ) : 0,
 			'privacy_url'          => isset( $_POST['privacy_url'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy_url'] ) ) : '/kebijakan-privasi/',
 			'default_categories'   => Penalis_Event_Policy::parse_categories( isset( $_POST['default_categories'] ) ? wp_unslash( $_POST['default_categories'] ) : '' ), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -1298,7 +1356,7 @@ final class Penalis_Event_Admin {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$notice = isset( $_GET['pe_notice'] ) ? sanitize_key( wp_unslash( $_GET['pe_notice'] ) ) : '';
 		$map    = array(
-			'series_saved'   => 'Seri event berhasil disimpan.',
+			'series_saved'   => 'Segmen event berhasil disimpan.',
 			'edition_saved'  => 'Fragmen event berhasil disimpan.',
 			'status_updated' => 'Status acara berhasil diperbarui.',
 			'checked_in'     => 'Peserta berhasil ditandai hadir (check-in).',

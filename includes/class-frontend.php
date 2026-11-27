@@ -112,21 +112,40 @@ final class Penalis_Event_Frontend {
 
 		switch ( $route ) {
 			case 'home':
+				$settings     = Penalis_Event_Schema::settings();
+				$series_list  = Penalis_Event_Repository::list_series();
 				$all_editions = Penalis_Event_Repository::list_editions( array( 'public_only' => true ) );
-				$active       = array();
-				$past         = array();
 
+				$fragment_counts = array();
 				foreach ( $all_editions as $edition ) {
-					if ( in_array( $edition['status'], array( Penalis_Event_Policy::STATUS_FINISHED, Penalis_Event_Policy::STATUS_CANCELLED ), true ) ) {
-						$past[] = $edition;
-					} else {
-						$active[] = $edition;
-					}
+					$sid                     = (int) $edition['series_id'];
+					$fragment_counts[ $sid ] = ( $fragment_counts[ $sid ] ?? 0 ) + 1;
 				}
 
-				$context['series_list']     = Penalis_Event_Repository::list_series();
-				$context['active_editions'] = $active;
-				$context['past_editions']   = $past;
+				$segments = array();
+				foreach ( $series_list as $series ) {
+					$sid      = (int) $series['id'];
+					$thumb_id = (int) ( $series['thumbnail_id'] ?? 0 );
+					$thumb    = ( $thumb_id > 0 && wp_attachment_is_image( $thumb_id ) )
+						? (string) wp_get_attachment_image_url( $thumb_id, 'large' )
+						: '';
+
+					$series['thumbnail_url']   = $thumb;
+					$series['total_fragments'] = (int) ( $fragment_counts[ $sid ] ?? 0 );
+					$segments[]                = $series;
+				}
+
+				$home_heading = (string) $settings['home_heading'];
+				$home_desc    = (string) $settings['home_description'];
+
+				$context['home_heading']     = $home_heading;
+				$context['home_description'] = $home_desc;
+				$context['page_title']       = $home_heading;
+				if ( '' !== $home_desc ) {
+					$context['description'] = wp_strip_all_tags( $home_desc );
+				}
+				$context['segments']    = $segments;
+				$context['series_list'] = $segments;
 				status_header( 200 );
 				break;
 
@@ -136,7 +155,7 @@ final class Penalis_Event_Frontend {
 
 				if ( ! $series ) {
 					$context['not_found']  = true;
-					$context['page_title'] = 'Seri Event Tidak Ditemukan';
+					$context['page_title'] = 'Segmen Event Tidak Ditemukan';
 					status_header( 404 );
 					break;
 				}
@@ -171,7 +190,7 @@ final class Penalis_Event_Frontend {
 				nocache_headers();
 				$context['edition']     = $edition;
 				$context['stats']       = Penalis_Event_Repository::edition_stats( $edition );
-				$context['page_title']  = (string) $edition['series_name'] . ' — ' . (string) $edition['name'];
+				$context['page_title']  = (string) $edition['series_name'] . ' ' . (string) $edition['name'];
 				$context['description'] = ! empty( $edition['description'] )
 					? wp_trim_words( wp_strip_all_tags( (string) $edition['description'] ), 28 )
 					: $context['description'];
