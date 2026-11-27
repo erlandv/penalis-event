@@ -49,6 +49,7 @@ get_header();
 
 				$ticket_payload = array(
 					'ticketUrl'          => $ticket_url,
+					'editionUrl'         => $edition_url,
 					'ticketCode'         => (string) $ticket['ticket_code'],
 					'seriesName'         => (string) $ticket['series_name'],
 					'editionName'        => (string) $ticket['edition_name'],
@@ -61,6 +62,7 @@ get_header();
 					'status'             => $reg_status,
 					'statusLabel'        => strtoupper( $status_badge_label ),
 					'logoUrl'            => PENALIS_EVENT_URL . 'assets/images/logo.png',
+					'iconUrl'            => PENALIS_EVENT_URL . 'assets/images/icon.png',
 				);
 				?>
 
@@ -149,9 +151,9 @@ get_header();
 								<polyline points="7 10 12 15 17 10" />
 								<line x1="12" y1="15" x2="12" y2="3" />
 							</svg>
-							<span>Unduh Tiket (PNG)</span>
+							<span>Unduh E-Ticket (PNG)</span>
 						</button>
-						<button type="button" class="pe-btn pe-btn--secondary" id="pe-share-ticket-btn">
+						<button type="button" class="pe-btn pe-btn--accent-soft" id="pe-open-share-card-btn" <?php disabled( $is_cancel ); ?>>
 							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 								<circle cx="18" cy="5" r="3" />
 								<circle cx="6" cy="12" r="3" />
@@ -159,9 +161,19 @@ get_header();
 								<line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
 								<line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
 							</svg>
-							<span>Bagikan / Salin Link</span>
+							<span>Bagikan ke Story</span>
 						</button>
-						<a class="pe-btn pe-btn--secondary" href="<?php echo esc_url( $edition_url ); ?>">
+					</div>
+					<div class="pe-ticket-subactions">
+						<button type="button" class="pe-btn pe-btn--ghost pe-btn--sm" id="pe-copy-ticket-link-btn">
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+								<rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+								<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+							</svg>
+							<span>Salin Link Tiket</span>
+						</button>
+						<span class="pe-ticket-subactions__dot" aria-hidden="true">&middot;</span>
+						<a class="pe-btn pe-btn--ghost pe-btn--sm" href="<?php echo esc_url( $edition_url ); ?>">
 							<span>Detail Acara</span>
 						</a>
 					</div>

@@ -1,7 +1,9 @@
 import QRCode from 'qrcode';
+import { mountInvitationShareModal } from './share-card-modal';
 
 interface TicketPayload {
   ticketUrl: string;
+  editionUrl: string;
   ticketCode: string;
   seriesName: string;
   editionName: string;
@@ -14,6 +16,7 @@ interface TicketPayload {
   status: string;
   statusLabel?: string;
   logoUrl: string;
+  iconUrl: string;
 }
 
 function loadTicketData(): TicketPayload | null {
@@ -408,28 +411,32 @@ async function initTicketPage(): Promise<void> {
     });
   }
 
-  const shareBtn = document.getElementById('pe-share-ticket-btn') as HTMLButtonElement | null;
-  if (shareBtn) {
-    shareBtn.addEventListener('click', async () => {
-      const shareTitle = `Tiket ${data.seriesName} — ${data.editionName}`;
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: shareTitle,
-            text: `Tiket digital Penalis (${data.ticketCode})`,
-            url: data.ticketUrl,
-          });
-          return;
-        } catch {
-          // User cancelled or share unsupported; fall back to clipboard.
-        }
-      }
+  const shareCardBtn = document.getElementById('pe-open-share-card-btn') as HTMLButtonElement | null;
+  mountInvitationShareModal(
+    {
+      seriesName: data.seriesName,
+      editionName: data.editionName,
+      participantName: data.participantName,
+      instagram: data.instagram,
+      attendanceCategory: data.attendanceCategory,
+      dateLabel: data.dateLabel,
+      timeLabel: data.timeLabel,
+      venue: data.venue,
+      editionUrl: data.editionUrl || window.location.origin + '/event/',
+      logoUrl: data.logoUrl,
+      iconUrl: data.iconUrl,
+    },
+    shareCardBtn,
+  );
 
+  const copyLinkBtn = document.getElementById('pe-copy-ticket-link-btn') as HTMLButtonElement | null;
+  if (copyLinkBtn) {
+    copyLinkBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(data.ticketUrl);
-        setFeedback('Tautan tiket berhasil disalin ke clipboard.');
+        setFeedback('Tautan tiket pribadimu berhasil disalin.');
       } catch {
-        setFeedback('Salin tautan langsung dari address bar browser.');
+        setFeedback('Salin tautan tiket langsung dari address bar browser.');
       }
     });
   }

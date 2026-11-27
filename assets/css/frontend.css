@@ -636,6 +636,18 @@
 	color: var(--penalis-text);
 }
 
+.penalis-event-root .pe-btn--accent-soft {
+	background: var(--penalis-accent-soft);
+	border-color: var(--penalis-accent-border);
+	color: var(--penalis-accent-strong);
+}
+
+.penalis-event-root .pe-btn--accent-soft:hover:not(:disabled) {
+	background: #e6d9ff;
+	border-color: var(--penalis-accent);
+	color: var(--penalis-accent-strong);
+}
+
 .penalis-event-root .pe-btn--ghost {
 	background: transparent;
 	border-color: transparent;
@@ -1328,16 +1340,30 @@
 
 /* External action bar & notice (outside the ticket silhouette) */
 .penalis-event-root .pe-ticket-actions-wrap {
-	margin-top: 1.5rem;
+	width: 100%;
+	max-width: 420px;
+	margin: 1.45rem auto 0;
 	text-align: center;
 }
 
 .penalis-event-root .pe-ticket-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.65rem;
+}
+
+.penalis-event-root .pe-ticket-subactions {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: center;
-	gap: 0.65rem;
+	gap: 0.35rem;
+	margin-top: 0.65rem;
+}
+
+.penalis-event-root .pe-ticket-subactions__dot {
+	color: var(--penalis-border-hover);
+	user-select: none;
 }
 
 .penalis-event-root .pe-ticket-feedback {
@@ -1355,7 +1381,7 @@
 .penalis-event-root .pe-ticket-notice {
 	width: 100%;
 	max-width: 420px;
-	margin: 1.25rem auto 0;
+	margin: 1.15rem auto 0;
 	font-size: 0.875rem;
 }
 
@@ -1365,6 +1391,424 @@
 
 .penalis-event-root .pe-narrow .pe-donation-card {
 	margin-top: 2rem;
+}
+
+/* Shareable Personal Invitation Modal (mirrors penalis-platform ShareCardModal) */
+.penalis-event-root .pe-share-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+	background: rgba(15, 23, 42, 0.58);
+	backdrop-filter: blur(3px);
+	overscroll-behavior: contain;
+}
+
+.penalis-event-root .pe-share-modal[hidden] {
+	display: none;
+}
+
+.penalis-event-root .pe-share-card-modal {
+	width: 100%;
+	max-width: 780px;
+	max-height: calc(100vh - 2rem);
+	max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+	margin: auto;
+	display: flex;
+	flex-direction: column;
+	background: var(--penalis-surface);
+	color: var(--penalis-text);
+	border: 1px solid var(--penalis-border);
+	border-radius: var(--penalis-radius);
+	box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+	overflow: hidden;
+}
+
+.penalis-event-root .pe-share-card-modal__head {
+	flex-shrink: 0;
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 1.15rem 1.35rem 0.95rem;
+	border-bottom: 1px solid var(--penalis-border);
+}
+
+.penalis-event-root .pe-share-card-modal__title {
+	margin: 0;
+	font-size: 1.08rem;
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--penalis-text);
+}
+
+.penalis-event-root .pe-share-card-modal__subtitle {
+	margin: 0.25rem 0 0;
+	font-size: 0.84rem;
+	color: var(--penalis-muted);
+	line-height: 1.4;
+}
+
+.penalis-event-root button.pe-share-card-modal__close {
+	margin: 0;
+	padding: 0;
+	min-height: 0;
+	width: 34px;
+	height: 34px;
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid transparent;
+	border-radius: var(--penalis-radius-xs);
+	background: transparent;
+	color: var(--penalis-muted);
+	cursor: pointer;
+	transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.penalis-event-root button.pe-share-card-modal__close:hover:not(:disabled) {
+	background: var(--penalis-fill-hover);
+	color: var(--penalis-text);
+}
+
+.penalis-event-root .pe-share-card-modal__body {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.85fr);
+	gap: 1.25rem;
+	padding: 1.25rem 1.35rem 1.35rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+	align-items: center;
+	align-content: start;
+}
+
+.penalis-event-root .pe-share-card-modal__stage {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 320px;
+	padding: 1rem;
+	border-radius: var(--penalis-radius-md);
+	background: var(--penalis-surface-alt);
+	border: 1px solid var(--penalis-border);
+}
+
+.penalis-event-root .pe-share-card-modal__frame {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	border-radius: 12px;
+	overflow: hidden;
+	box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+}
+
+.penalis-event-root .pe-share-card-modal__frame--story {
+	max-width: 245px;
+	aspect-ratio: 9 / 16;
+}
+
+.penalis-event-root .pe-share-card-modal__frame--feed {
+	max-width: 350px;
+	aspect-ratio: 1 / 1;
+}
+
+.penalis-event-root .pe-share-card-modal__canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	transition: opacity 0.16s ease;
+}
+
+.penalis-event-root .pe-share-card-modal__canvas.is-loading {
+	opacity: 0.45;
+}
+
+.penalis-event-root .pe-share-card-modal__loading {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.82rem;
+	font-weight: 600;
+	color: var(--penalis-text);
+	background: rgba(255, 255, 255, 0.65);
+	backdrop-filter: blur(2px);
+}
+
+.penalis-event-root .pe-share-card-modal__loading[hidden] {
+	display: none;
+}
+
+.penalis-event-root .pe-share-card-modal__controls {
+	display: flex;
+	flex-direction: column;
+	gap: 1.05rem;
+}
+
+.penalis-event-root .pe-share-card-modal__group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.penalis-event-root .pe-share-card-modal__label {
+	font-size: 0.78rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--penalis-muted);
+}
+
+.penalis-event-root .pe-share-card-modal__segmented,
+.penalis-event-root .pe-share-card-modal__themes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+}
+
+.penalis-event-root button.pe-share-card-modal__pill,
+.penalis-event-root button.pe-share-card-modal__theme-btn {
+	margin: 0;
+	min-height: 0;
+	height: auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	padding: 0.48rem 0.8rem;
+	border: 1px solid var(--penalis-border);
+	border-radius: 9999px;
+	background: var(--penalis-surface);
+	color: var(--penalis-text);
+	font-family: inherit;
+	font-size: 0.84rem;
+	font-weight: 500;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.penalis-event-root button.pe-share-card-modal__pill:hover,
+.penalis-event-root button.pe-share-card-modal__theme-btn:hover {
+	border-color: var(--penalis-accent);
+	background: var(--penalis-surface-alt);
+}
+
+.penalis-event-root button.pe-share-card-modal__pill.is-active,
+.penalis-event-root button.pe-share-card-modal__theme-btn.is-active {
+	border-color: var(--penalis-accent);
+	background: var(--penalis-accent-soft);
+	color: var(--penalis-accent-strong);
+	font-weight: 600;
+}
+
+.penalis-event-root .pe-share-card-modal__ratio {
+	font-size: 0.75rem;
+	opacity: 0.75;
+}
+
+.penalis-event-root .pe-share-card-modal__swatch {
+	width: 14px;
+	height: 14px;
+	border-radius: 9999px;
+	border: 1px solid rgba(24, 24, 27, 0.22);
+	flex-shrink: 0;
+}
+
+.penalis-event-root .pe-share-card-modal__actions {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	margin-top: 0.25rem;
+}
+
+.penalis-event-root .pe-share-card-modal__actions-secondary {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+}
+
+.penalis-event-root button.pe-share-card-modal__btn {
+	margin: 0;
+	min-height: 42px;
+	padding: 0.6rem 1.05rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	border-radius: var(--penalis-radius-control);
+	font-family: inherit;
+	font-size: 0.9rem;
+	font-weight: 600;
+	line-height: 1.25;
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.penalis-event-root button.pe-share-card-modal__btn:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.penalis-event-root button.pe-share-card-modal__btn--primary {
+	border: 1px solid var(--penalis-accent);
+	background: var(--penalis-accent);
+	color: #ffffff;
+}
+
+.penalis-event-root button.pe-share-card-modal__btn--primary:hover:not(:disabled) {
+	background: var(--penalis-accent-strong);
+	border-color: var(--penalis-accent-strong);
+}
+
+.penalis-event-root button.pe-share-card-modal__btn--ghost {
+	border: 1px solid var(--penalis-border);
+	background: var(--penalis-surface);
+	color: var(--penalis-text);
+}
+
+.penalis-event-root button.pe-share-card-modal__btn--ghost:hover:not(:disabled) {
+	background: var(--penalis-surface-alt);
+	border-color: var(--penalis-accent);
+}
+
+.penalis-event-root button.pe-share-card-modal__btn.is-copied {
+	background: #ecfdf5;
+	border-color: #a7f3d0;
+	color: #065f46;
+}
+
+.penalis-event-root button.pe-share-card-modal__close:focus-visible,
+.penalis-event-root button.pe-share-card-modal__pill:focus-visible,
+.penalis-event-root button.pe-share-card-modal__theme-btn:focus-visible,
+.penalis-event-root button.pe-share-card-modal__btn:focus-visible {
+	outline: 2px solid var(--penalis-accent);
+	outline-offset: 2px;
+}
+
+.penalis-event-root .pe-share-card-modal__error {
+	margin: 0;
+	font-size: 0.82rem;
+	font-weight: 500;
+	color: var(--penalis-danger);
+}
+
+.penalis-event-root .pe-share-card-modal__status {
+	margin: 0;
+	font-size: 0.82rem;
+	font-weight: 500;
+	color: var(--penalis-success);
+}
+
+.penalis-event-root .pe-share-card-modal__hint {
+	margin: 0;
+	font-size: 0.78rem;
+	line-height: 1.45;
+	color: var(--penalis-muted);
+}
+
+@media (max-width: 720px) {
+	.penalis-event-root .pe-share-modal {
+		align-items: flex-end;
+		padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 0 0;
+		overflow: hidden;
+	}
+
+	.penalis-event-root .pe-share-card-modal {
+		margin: 0;
+		max-width: 100%;
+		max-height: 92vh;
+		max-height: min(92dvh, calc(100dvh - 0.75rem - env(safe-area-inset-top, 0px)));
+		border-radius: 20px 20px 0 0;
+		border-right: 0;
+		border-bottom: 0;
+		border-left: 0;
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+
+	.penalis-event-root .pe-share-card-modal__head {
+		align-items: center;
+		padding: 0.85rem 1rem 0.75rem;
+	}
+
+	.penalis-event-root .pe-share-card-modal__title {
+		font-size: 1rem;
+	}
+
+	.penalis-event-root .pe-share-card-modal__subtitle {
+		display: none;
+	}
+
+	.penalis-event-root .pe-share-card-modal__body {
+		grid-template-columns: 1fr;
+		align-items: start;
+		gap: 0.85rem;
+		padding: 0.85rem 1rem 1rem;
+	}
+
+	.penalis-event-root .pe-share-card-modal__stage {
+		min-height: 0;
+		padding: 0.65rem;
+	}
+
+	.penalis-event-root .pe-share-card-modal__frame--story {
+		max-width: 168px;
+		max-width: min(168px, 24dvh);
+	}
+
+	.penalis-event-root .pe-share-card-modal__frame--feed {
+		max-width: 230px;
+		max-width: min(230px, 34dvh);
+	}
+
+	.penalis-event-root .pe-share-card-modal__controls {
+		gap: 0.75rem;
+	}
+
+	.penalis-event-root .pe-share-card-modal__group {
+		gap: 0.35rem;
+	}
+
+	.penalis-event-root button.pe-share-card-modal__pill,
+	.penalis-event-root button.pe-share-card-modal__theme-btn {
+		padding: 0.38rem 0.72rem;
+		font-size: 0.82rem;
+	}
+
+	.penalis-event-root .pe-share-card-modal__actions {
+		gap: 0.5rem;
+		margin-top: 0.1rem;
+	}
+
+	.penalis-event-root .pe-share-card-modal__actions-secondary {
+		flex-direction: row;
+		gap: 0.5rem;
+	}
+
+	.penalis-event-root .pe-share-card-modal__actions-secondary button.pe-share-card-modal__btn {
+		flex: 1 1 0;
+		min-width: 0;
+		min-height: 40px;
+		padding: 0.52rem 0.65rem;
+		font-size: 0.82rem;
+		text-align: center;
+	}
+
+	.penalis-event-root .pe-share-card-modal__hint {
+		font-size: 0.74rem;
+		line-height: 1.38;
+	}
 }
 
 /* Check-in Scanner */
@@ -1547,12 +1991,7 @@
 	}
 
 	.penalis-event-root .pe-ticket-actions {
-		flex-direction: column;
-		align-items: stretch;
-	}
-
-	.penalis-event-root .pe-ticket-actions .pe-btn {
-		width: 100%;
+		grid-template-columns: 1fr;
 	}
 
 	.penalis-event-root .pe-info-grid {
