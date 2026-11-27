@@ -112,19 +112,30 @@ get_header();
 					</article>
 
 					<?php if ( Penalis_Event_Policy::STATUS_FINISHED === $status && ( ! empty( $edition['documentation_url'] ) || ! empty( $edition['review_url'] ) ) ) : ?>
+						<?php
+						$ed_rev_url      = trim( (string) ( $edition['review_url'] ?? '' ) );
+						$ed_doc_url      = trim( (string) ( $edition['documentation_url'] ?? '' ) );
+						$ed_site_host    = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+						$ed_rev_host     = '' !== $ed_rev_url ? (string) wp_parse_url( $ed_rev_url, PHP_URL_HOST ) : '';
+						$ed_rev_external = '' !== $ed_rev_host && strtolower( $ed_rev_host ) !== strtolower( $ed_site_host );
+						?>
 						<section class="pe-card pe-followup-card" aria-labelledby="pe-followup-title">
 							<span class="pe-eyebrow">Pasca-Acara</span>
-							<h2 id="pe-followup-title">Dokumentasi &amp; Ulasan</h2>
-							<p class="pe-muted">Terima kasih untuk semua peserta yang telah hadir. Lihat kembali momen acara atau bagikan kesanmu di tautan berikut.</p>
+							<h2 id="pe-followup-title">Ulasan &amp; Dokumentasi</h2>
+							<p class="pe-muted">Terima kasih untuk semua peserta yang telah hadir. Baca kembali liputan acara di Penalis atau lihat dokumentasi momen kebersamaan kami di Instagram.</p>
 							<div class="pe-button-row">
-								<?php if ( ! empty( $edition['documentation_url'] ) ) : ?>
-									<a class="pe-btn pe-btn--primary" href="<?php echo esc_url( (string) $edition['documentation_url'] ); ?>" target="_blank" rel="noopener noreferrer">
-										Lihat Dokumentasi
+								<?php if ( '' !== $ed_rev_url ) : ?>
+									<a
+										class="pe-btn pe-btn--primary"
+										href="<?php echo esc_url( $ed_rev_url ); ?>"
+										<?php echo $ed_rev_external ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>
+									>
+										Baca Ulasan
 									</a>
 								<?php endif; ?>
-								<?php if ( ! empty( $edition['review_url'] ) ) : ?>
-									<a class="pe-btn pe-btn--secondary" href="<?php echo esc_url( (string) $edition['review_url'] ); ?>" target="_blank" rel="noopener noreferrer">
-										Isi Ulasan / Kesan
+								<?php if ( '' !== $ed_doc_url ) : ?>
+									<a class="pe-btn pe-btn--secondary" href="<?php echo esc_url( $ed_doc_url ); ?>" target="_blank" rel="noopener noreferrer">
+										Dokumentasi (IG Highlights)
 									</a>
 								<?php endif; ?>
 							</div>

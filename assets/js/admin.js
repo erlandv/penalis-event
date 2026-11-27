@@ -85,50 +85,70 @@
 		});
 	}
 
-	// Segment thumbnail Media Library picker on Segmen Event screen
-	var seriesThumbBtn = document.getElementById('pe-pick-series-thumb-btn');
-	var seriesThumbClear = document.getElementById('pe-clear-series-thumb-btn');
-	var seriesThumbId = document.getElementById('pe-series-thumb-id');
-	var seriesThumbWrap = document.getElementById('pe-series-thumb-preview');
-	var seriesThumbImg = document.getElementById('pe-series-thumb-img');
+	// Reusable thumbnail Media Library picker helper (Segmen & Fragmen forms)
+	function bindImagePicker(opts) {
+		var pickBtn = document.getElementById(opts.pickId);
+		var clearBtn = document.getElementById(opts.clearId);
+		var idInput = document.getElementById(opts.inputId);
+		var wrapEl = document.getElementById(opts.wrapId);
+		var imgEl = document.getElementById(opts.imgId);
 
-	if (seriesThumbBtn && seriesThumbId && seriesThumbWrap && seriesThumbImg && window.wp && window.wp.media) {
-		var seriesThumbFrame = null;
-		seriesThumbBtn.addEventListener('click', function () {
-			if (!seriesThumbFrame) {
-				seriesThumbFrame = window.wp.media({
-					title: 'Pilih Thumbnail Segmen Event',
-					button: { text: 'Gunakan Thumbnail Ini' },
-					library: { type: 'image' },
-					multiple: false
-				});
+		if (pickBtn && idInput && wrapEl && imgEl && window.wp && window.wp.media) {
+			var mediaFrame = null;
+			pickBtn.addEventListener('click', function () {
+				if (!mediaFrame) {
+					mediaFrame = window.wp.media({
+						title: opts.title,
+						button: { text: 'Gunakan Thumbnail Ini' },
+						library: { type: 'image' },
+						multiple: false
+					});
 
-				seriesThumbFrame.on('select', function () {
-					var att = seriesThumbFrame.state().get('selection').first().toJSON();
-					if (att && att.id && att.url) {
-						seriesThumbId.value = String(att.id);
-						seriesThumbImg.src = att.url;
-						seriesThumbWrap.hidden = false;
-						seriesThumbBtn.textContent = 'Ganti Thumbnail';
-						if (seriesThumbClear) {
-							seriesThumbClear.hidden = false;
+					mediaFrame.on('select', function () {
+						var att = mediaFrame.state().get('selection').first().toJSON();
+						if (att && att.id && att.url) {
+							idInput.value = String(att.id);
+							imgEl.src = att.url;
+							wrapEl.hidden = false;
+							pickBtn.textContent = 'Ganti Thumbnail';
+							if (clearBtn) {
+								clearBtn.hidden = false;
+							}
 						}
-					}
-				});
-			}
-			seriesThumbFrame.open();
-		});
+					});
+				}
+				mediaFrame.open();
+			});
+		}
+
+		if (clearBtn && idInput && wrapEl && imgEl && pickBtn) {
+			clearBtn.addEventListener('click', function () {
+				idInput.value = '0';
+				imgEl.src = '';
+				wrapEl.hidden = true;
+				clearBtn.hidden = true;
+				pickBtn.textContent = 'Pilih Thumbnail';
+			});
+		}
 	}
 
-	if (seriesThumbClear && seriesThumbId && seriesThumbWrap && seriesThumbImg && seriesThumbBtn) {
-		seriesThumbClear.addEventListener('click', function () {
-			seriesThumbId.value = '0';
-			seriesThumbImg.src = '';
-			seriesThumbWrap.hidden = true;
-			seriesThumbClear.hidden = true;
-			seriesThumbBtn.textContent = 'Pilih Thumbnail';
-		});
-	}
+	bindImagePicker({
+		pickId: 'pe-pick-series-thumb-btn',
+		clearId: 'pe-clear-series-thumb-btn',
+		inputId: 'pe-series-thumb-id',
+		wrapId: 'pe-series-thumb-preview',
+		imgId: 'pe-series-thumb-img',
+		title: 'Pilih Thumbnail Segmen Event'
+	});
+
+	bindImagePicker({
+		pickId: 'pe-pick-ed-thumb-btn',
+		clearId: 'pe-clear-ed-thumb-btn',
+		inputId: 'pe-ed-thumb-id',
+		wrapId: 'pe-ed-thumb-preview',
+		imgId: 'pe-ed-thumb-img',
+		title: 'Pilih Thumbnail Fragmen Event'
+	});
 
 	// Custom Canva Story (9:16) Invitation Template Editor on Edition Form
 	var tplRoot = document.getElementById('pe-tpl-editor');

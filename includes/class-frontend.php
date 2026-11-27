@@ -167,6 +167,19 @@ final class Penalis_Event_Frontend {
 					)
 				);
 
+				$series_thumb_id  = (int) ( $series['thumbnail_id'] ?? 0 );
+				$series_thumb_url = ( $series_thumb_id > 0 && wp_attachment_is_image( $series_thumb_id ) )
+					? (string) wp_get_attachment_image_url( $series_thumb_id, 'large' )
+					: '';
+
+				foreach ( $editions as $idx => $ed ) {
+					$ed_thumb_id  = (int) ( $ed['thumbnail_id'] ?? 0 );
+					$ed_thumb_url = ( $ed_thumb_id > 0 && wp_attachment_is_image( $ed_thumb_id ) )
+						? (string) wp_get_attachment_image_url( $ed_thumb_id, 'large' )
+						: '';
+					$editions[ $idx ]['thumbnail_url'] = '' !== $ed_thumb_url ? $ed_thumb_url : $series_thumb_url;
+				}
+
 				$context['series']      = $series;
 				$context['editions']    = $editions;
 				$context['page_title']  = (string) $series['name'] . ' — Event Penalis';

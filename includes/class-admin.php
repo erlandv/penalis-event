@@ -308,6 +308,14 @@ final class Penalis_Event_Admin {
 			? (array) $edition['attendance_categories']
 			: (array) $settings['default_categories'];
 
+		$ed_thumb_id  = (int) ( $edition['thumbnail_id'] ?? 0 );
+		$ed_thumb_url = ( $ed_thumb_id > 0 && wp_attachment_is_image( $ed_thumb_id ) )
+			? (string) wp_get_attachment_image_url( $ed_thumb_id, 'medium' )
+			: '';
+		if ( '' === $ed_thumb_url ) {
+			$ed_thumb_id = 0;
+		}
+
 		$inv_tpl_id  = (int) ( $edition['invitation_template_id'] ?? 0 );
 		$inv_tpl_url = ( $inv_tpl_id > 0 && wp_attachment_is_image( $inv_tpl_id ) )
 			? (string) wp_get_attachment_image_url( $inv_tpl_id, 'full' )
@@ -419,16 +427,35 @@ final class Penalis_Event_Admin {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="pe-ed-doc">Tautan Dokumentasi (Pasca-Acara)</label></th>
+							<th scope="row">Thumbnail Fragmen</th>
 							<td>
-								<input id="pe-ed-doc" name="documentation_url" type="url" class="large-text" value="<?php echo esc_attr( (string) ( $edition['documentation_url'] ?? '' ) ); ?>" placeholder="https://drive.google.com/...">
-								<p class="description">Opsional. Ditampilkan saat status acara diubah menjadi <strong>Selesai</strong>.</p>
+								<input type="hidden" id="pe-ed-thumb-id" name="thumbnail_id" value="<?php echo esc_attr( (string) $ed_thumb_id ); ?>">
+								<div class="pe-series-thumb-preview" id="pe-ed-thumb-preview" <?php echo '' === $ed_thumb_url ? 'hidden' : ''; ?>>
+									<img id="pe-ed-thumb-img" src="<?php echo esc_url( $ed_thumb_url ); ?>" alt="Pratinjau thumbnail fragmen">
+								</div>
+								<div class="pe-row-actions">
+									<button type="button" class="button" id="pe-pick-ed-thumb-btn">
+										<?php echo '' !== $ed_thumb_url ? 'Ganti Thumbnail' : 'Pilih Thumbnail'; ?>
+									</button>
+									<button type="button" class="button button-link-delete" id="pe-clear-ed-thumb-btn" <?php echo '' === $ed_thumb_url ? 'hidden' : ''; ?>>
+										Hapus
+									</button>
+								</div>
+								<p class="description">Opsional. Rasio disarankan 16:10 (poster acara saat pendaftaran dibuka, atau foto bersama peserta setelah acara selesai). Jika kosong, memakai thumbnail Segmen atau tampilan brand Penalis.</p>
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="pe-ed-rev">Tautan Ulasan / Kesan Peserta</label></th>
+							<th scope="row"><label for="pe-ed-doc">Tautan Dokumentasi (IG Story Highlights)</label></th>
 							<td>
-								<input id="pe-ed-rev" name="review_url" type="url" class="large-text" value="<?php echo esc_attr( (string) ( $edition['review_url'] ?? '' ) ); ?>" placeholder="https://forms.gle/...">
+								<input id="pe-ed-doc" name="documentation_url" type="url" class="large-text" value="<?php echo esc_attr( (string) ( $edition['documentation_url'] ?? '' ) ); ?>" placeholder="https://www.instagram.com/stories/highlights/...">
+								<p class="description">Opsional. Ditampilkan sebagai tombol <strong>Dokumentasi</strong> saat status acara diubah menjadi <strong>Selesai</strong>.</p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="pe-ed-rev">Tautan Artikel Ulasan (Post Penalis)</label></th>
+							<td>
+								<input id="pe-ed-rev" name="review_url" type="url" class="large-text" value="<?php echo esc_attr( (string) ( $edition['review_url'] ?? '' ) ); ?>" placeholder="https://penalis.com/...">
+								<p class="description">Opsional. Arahkan ke artikel liputan acara di Penalis agar ditampilkan sebagai tombol <strong>Baca Ulasan</strong> setelah acara selesai.</p>
 							</td>
 						</tr>
 					</table>
@@ -1131,6 +1158,7 @@ final class Penalis_Event_Admin {
 				'attendance_categories' => isset( $_POST['attendance_categories'] ) ? wp_unslash( $_POST['attendance_categories'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'documentation_url'      => isset( $_POST['documentation_url'] ) ? wp_unslash( $_POST['documentation_url'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'review_url'             => isset( $_POST['review_url'] ) ? wp_unslash( $_POST['review_url'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+				'thumbnail_id'           => isset( $_POST['thumbnail_id'] ) ? absint( $_POST['thumbnail_id'] ) : 0,
 				'invitation_template_id' => isset( $_POST['invitation_template_id'] ) ? absint( $_POST['invitation_template_id'] ) : 0,
 				'invitation_config'      => array(
 					'x_percent'         => isset( $_POST['invitation_x_percent'] ) ? wp_unslash( $_POST['invitation_x_percent'] ) : 50, // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized

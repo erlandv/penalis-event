@@ -252,6 +252,10 @@ final class Penalis_Event_Repository {
 		$cats      = Penalis_Event_Policy::parse_categories( $data['attendance_categories'] ?? array() );
 		$doc_url   = esc_url_raw( trim( (string) ( $data['documentation_url'] ?? '' ) ) );
 		$rev_url   = esc_url_raw( trim( (string) ( $data['review_url'] ?? '' ) ) );
+		$thumb_id  = isset( $data['thumbnail_id'] ) ? max( 0, (int) $data['thumbnail_id'] ) : 0;
+		if ( $thumb_id > 0 && ( ! function_exists( 'wp_attachment_is_image' ) || ! wp_attachment_is_image( $thumb_id ) ) ) {
+			$thumb_id = 0;
+		}
 		$tpl_id    = isset( $data['invitation_template_id'] ) ? max( 0, (int) $data['invitation_template_id'] ) : 0;
 		if ( $tpl_id > 0 && ( ! function_exists( 'wp_attachment_is_image' ) || ! wp_attachment_is_image( $tpl_id ) ) ) {
 			$tpl_id = 0;
@@ -324,6 +328,7 @@ final class Penalis_Event_Repository {
 					'attendance_categories' => wp_json_encode( $cats ),
 					'documentation_url'      => '' !== $doc_url ? $doc_url : null,
 					'review_url'             => '' !== $rev_url ? $rev_url : null,
+					'thumbnail_id'           => $thumb_id,
 					'invitation_template_id' => $tpl_id,
 					'invitation_config'      => wp_json_encode( $inv_cfg ),
 					'updated_at'             => $now,
@@ -352,6 +357,7 @@ final class Penalis_Event_Repository {
 				'attendance_categories' => wp_json_encode( $cats ),
 				'documentation_url'      => '' !== $doc_url ? $doc_url : null,
 				'review_url'             => '' !== $rev_url ? $rev_url : null,
+				'thumbnail_id'           => $thumb_id,
 				'invitation_template_id' => $tpl_id,
 				'invitation_config'      => wp_json_encode( $inv_cfg ),
 				'created_at'             => $now,
@@ -976,6 +982,7 @@ final class Penalis_Event_Repository {
 		$row['capacity']              = max( 1, (int) $row['capacity'] );
 		$row['registration_count']    = max( 0, (int) $row['registration_count'] );
 		$row['attendance_categories']  = Penalis_Event_Policy::parse_categories( $row['attendance_categories'] ?? '' );
+		$row['thumbnail_id']           = max( 0, (int) ( $row['thumbnail_id'] ?? 0 ) );
 		$row['invitation_template_id'] = max( 0, (int) ( $row['invitation_template_id'] ?? 0 ) );
 		$row['invitation_config']      = Penalis_Event_Policy::sanitize_invitation_config( $row['invitation_config'] ?? null );
 
