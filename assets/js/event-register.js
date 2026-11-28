@@ -99,7 +99,7 @@
 		};
 
 		if (payload.name.length < 2) {
-			showFieldError('name', 'Masukkan nama lengkap kamu (minimal 2 karakter).');
+			showFieldError('name', 'Masukkan nama kamu (minimal 2 karakter).');
 			return;
 		}
 		if (!payload.instagram) {
@@ -111,7 +111,7 @@
 			return;
 		}
 		if (!payload.privacy_consent) {
-			showFieldError('privacy_consent', 'Kamu harus menyetujui Kebijakan Privasi sebelum mendaftar.');
+			showFieldError('privacy_consent', 'Kamu harus menyetujui Ketentuan Layanan dan Kebijakan Privasi sebelum mendaftar.');
 			return;
 		}
 

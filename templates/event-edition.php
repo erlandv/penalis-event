@@ -163,7 +163,7 @@ get_header();
 									<strong>
 										<?php echo esc_html( $registered . ' / ' . $capacity ); ?>
 										<?php if ( $is_open ) : ?>
-											<span class="pe-capacity__left">(sisa <?php echo esc_html( (string) $available ); ?> kursi)</span>
+											<span class="pe-capacity__left">(sisa <?php echo esc_html( (string) $available ); ?> slot)</span>
 										<?php endif; ?>
 									</strong>
 								</div>
@@ -180,7 +180,7 @@ get_header();
 
 						<?php if ( $is_open ) : ?>
 							<p class="pe-muted pe-register-card__lead">
-								Isi data singkat di bawah ini untuk mengamankan kursi. Setelah mendaftar, e-ticket QR langsung muncul tanpa perlu membuat akun.
+								Isi data di bawah ini untuk registrasi dan mengamankan slot. Setelah mendaftar, e-ticket akan langsung ditampilkan tanpa perlu membuat akun.
 							</p>
 
 							<form
@@ -193,8 +193,8 @@ get_header();
 								<div id="pe-form-alert" class="pe-alert pe-alert--danger" role="alert" hidden></div>
 
 								<div class="pe-field">
-									<label for="pe-name">Nama Lengkap <span class="pe-req" aria-hidden="true">*</span></label>
-									<input id="pe-name" name="name" type="text" required autocomplete="name" maxlength="120" placeholder="Contoh: Raka Pratama">
+									<label for="pe-name">Nama <span class="pe-req" aria-hidden="true">*</span></label>
+									<input id="pe-name" name="name" type="text" required autocomplete="name" maxlength="120" placeholder="Contoh: Jaxson Denrophile">
 									<p class="pe-field-error" id="pe-error-name" hidden></p>
 								</div>
 
@@ -241,9 +241,9 @@ get_header();
 									<input id="pe-consent" name="privacy_consent" type="checkbox" value="1" required>
 									<label for="pe-consent">
 										<?php if ( '' !== $terms_url ) : ?>
-											Saya menyetujui <a href="<?php echo esc_url( $terms_url ); ?>" target="_blank" rel="noopener noreferrer">Ketentuan Layanan</a> dan <a href="<?php echo esc_url( $privacy_url ); ?>" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> Penalis untuk keperluan penyelenggaraan acara ini.
+											Telah membaca dan menyetujui <a href="<?php echo esc_url( $terms_url ); ?>" target="_blank" rel="noopener noreferrer">Ketentuan Layanan</a> dan <a href="<?php echo esc_url( $privacy_url ); ?>" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>.
 										<?php else : ?>
-											Saya menyetujui <a href="<?php echo esc_url( $privacy_url ); ?>" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> Penalis untuk keperluan penyelenggaraan acara ini.
+											Telah membaca dan menyetujui <a href="<?php echo esc_url( $privacy_url ); ?>" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>.
 										<?php endif; ?>
 									</label>
 								</div>
@@ -314,7 +314,7 @@ get_header();
 								$notice_map = array(
 									Penalis_Event_Policy::STATUS_COMING_SOON => array( 'Coming Soon', 'Acara ini sedang dipersiapkan. Jadwal lengkap dan pendaftaran akan segera diumumkan.' ),
 									Penalis_Event_Policy::STATUS_SCHEDULED   => array( 'Pendaftaran Segera Dibuka', 'Pendaftaran untuk fragmen ini belum dibuka. Pantau terus pengumuman resmi Penalis.' ),
-									Penalis_Event_Policy::STATUS_FULL        => array( 'Kuota Sudah Penuh', 'Seluruh kursi untuk fragmen ini telah terisi. Sampai jumpa di agenda Penalis berikutnya!' ),
+									Penalis_Event_Policy::STATUS_FULL        => array( 'Kuota Penuh', 'Kuota peserta untuk fragmen ini telah terisi penuh. Sampai jumpa di agenda Penalis berikutnya!' ),
 									Penalis_Event_Policy::STATUS_CLOSED      => array( 'Pendaftaran Ditutup', 'Pendaftaran online untuk fragmen ini telah ditutup oleh panitia.' ),
 									Penalis_Event_Policy::STATUS_CANCELLED   => array( 'Acara Dibatalkan', 'Mohon maaf, acara ini dibatalkan. Pantau informasi terbaru dari panitia.' ),
 								);
