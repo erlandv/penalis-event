@@ -53,6 +53,7 @@ get_header();
 			$pct           = (int) round( ( $registered / $capacity ) * 100 );
 			$categories    = is_array( $edition['attendance_categories'] ) ? $edition['attendance_categories'] : Penalis_Event_Policy::default_attendance_categories();
 			$privacy_url   = ! empty( $settings['privacy_url'] ) ? (string) $settings['privacy_url'] : '/kebijakan-privasi/';
+			$terms_url     = trim( (string) ( $settings['terms_url'] ?? '' ) );
 			$segment_url   = Penalis_Event_Frontend::series_url( (string) $edition['series_slug'] );
 
 			$seg_name   = trim( (string) $edition['series_name'] );
@@ -239,7 +240,11 @@ get_header();
 								<div class="pe-checkbox">
 									<input id="pe-consent" name="privacy_consent" type="checkbox" value="1" required>
 									<label for="pe-consent">
-										Saya menyetujui <a href="<?php echo esc_url( $privacy_url ); ?>" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> Penalis untuk keperluan penyelenggaraan acara ini.
+										<?php if ( '' !== $terms_url ) : ?>
+											Saya menyetujui <a href="<?php echo esc_url( $terms_url ); ?>" target="_blank" rel="noopener noreferrer">Ketentuan Layanan</a> dan <a href="<?php echo esc_url( $privacy_url ); ?>" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> Penalis untuk keperluan penyelenggaraan acara ini.
+										<?php else : ?>
+											Saya menyetujui <a href="<?php echo esc_url( $privacy_url ); ?>" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> Penalis untuk keperluan penyelenggaraan acara ini.
+										<?php endif; ?>
 									</label>
 								</div>
 								<p class="pe-field-error" id="pe-error-privacy_consent" hidden></p>

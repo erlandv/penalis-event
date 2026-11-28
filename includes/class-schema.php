@@ -184,40 +184,86 @@ final class Penalis_Event_Schema {
 	}
 
 	/**
-	 * Read plugin settings with defaults.
+	 * Canonical default settings for Penalis Event.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function default_settings() {
+		return array(
+			// 1. Umum & Brand
+			'home_heading'            => 'Event Penalis',
+			'home_description'        => 'Ruang temu luring untuk merayakan karya tulis, membedah gagasan, dan saling menyapa bersama para pegiat literasi Penalis. Pilih segmen acara di bawah untuk melihat jadwal fragmen dan mendaftar.',
+			'default_og_image_id'     => 0,
+			'brand_logo_id'           => 0,
+			'brand_icon_id'           => 0,
+			// 2. Dukung Penalis
+			'support_section_heading' => 'Dukung Penalis',
+			'donation_enabled'        => true,
+			'donation_on_ticket'      => true,
+			'qris_attachment_id'      => 0,
+			'donation_heading'        => 'Dukung Sesuka Hati',
+			'donation_description'    => 'Acara ini gratis. Jika berkenan, kamu dapat mendukung kami dengan berdonasi sesuka hati melalui QRIS.',
+			'donation_dialog_lead'    => 'Scan QRIS di bawah ini menggunakan aplikasi e-wallet atau mobile banking pilihanmu. Terima kasih sudah ikut merawat ruang temu Penalis!',
+			'volunteer_enabled'       => false,
+			'volunteer_heading'       => 'Gabung Jadi Volunteer',
+			'volunteer_description'   => 'Ingin ikut merawat ruang temu Penalis di balik layar? Bergabunglah menjadi volunteer bersama tim kami.',
+			'volunteer_button_label'  => 'Join Volunteer',
+			'volunteer_url'           => '',
+			// 3. Registrasi & Fragmen
+			'privacy_url'             => '/kebijakan-privasi/',
+			'terms_url'               => '',
+			'default_capacity'        => 50,
+			'ticket_code_prefix'      => 'PEN',
+			'default_categories'      => Penalis_Event_Policy::default_attendance_categories(),
+			// 4. Keamanan & Data
+			'register_rate_limit'     => 15,
+			'register_rate_window'    => 10,
+			'checkin_rate_limit'      => 120,
+			'checkin_rate_window'     => 1,
+			'trusted_proxies'         => '',
+		);
+	}
+
+	/**
+	 * Read plugin settings with normalized defaults and safety clamps.
 	 *
 	 * @return array<string,mixed>
 	 */
 	public static function settings() {
-		$defaults = array(
-			'home_heading'          => 'Event Penalis',
-			'home_description'      => 'Ruang temu luring untuk merayakan karya tulis, membedah gagasan, dan saling menyapa bersama para pegiat literasi Penalis. Pilih segmen acara di bawah untuk melihat jadwal fragmen dan mendaftar.',
-			'qris_attachment_id'    => 0,
-			'privacy_url'           => '/kebijakan-privasi/',
-			'default_categories'    => Penalis_Event_Policy::default_attendance_categories(),
-			'donation_enabled'      => true,
-			'donation_heading'      => 'Dukung Sesuka Hati',
-			'donation_description'  => 'Acara ini gratis. Jika berkenan, kamu dapat mendukung kami dengan berdonasi sesuka hati melalui QRIS.',
-			'volunteer_enabled'     => false,
-			'volunteer_heading'     => 'Gabung Jadi Volunteer',
-			'volunteer_description' => 'Ingin ikut merawat ruang temu Penalis di balik layar? Bergabunglah menjadi volunteer bersama tim kami.',
-			'volunteer_url'         => '',
-		);
-
-		$stored = get_option( self::OPTION_SETTINGS, array() );
+		$defaults = self::default_settings();
+		$stored   = get_option( self::OPTION_SETTINGS, array() );
 		if ( ! is_array( $stored ) ) {
 			return $defaults;
 		}
 
-		$merged                          = array_merge( $defaults, $stored );
-		$merged['home_heading']          = '' !== trim( (string) $merged['home_heading'] ) ? trim( (string) $merged['home_heading'] ) : $defaults['home_heading'];
-		$merged['home_description']      = trim( (string) $merged['home_description'] );
-		$merged['qris_attachment_id']    = max( 0, (int) $merged['qris_attachment_id'] );
-		$merged['donation_enabled']      = ! empty( $merged['donation_enabled'] );
-		$merged['volunteer_enabled']     = ! empty( $merged['volunteer_enabled'] );
-		$merged['volunteer_heading']     = '' !== trim( (string) $merged['volunteer_heading'] ) ? trim( (string) $merged['volunteer_heading'] ) : $defaults['volunteer_heading'];
-		$merged['volunteer_description'] = trim( (string) $merged['volunteer_description'] );
-		$merged['volunteer_url']         = trim( (string) $merged['volunteer_url'] );
+		$merged                            = array_merge( $defaults, $stored );
+		$merged['home_heading']            = '' !== trim( (string) $merged['home_heading'] ) ? trim( (string) $merged['home_heading'] ) : $defaults['home_heading'];
+		$merged['home_description']        = trim( (string) $merged['home_description'] );
+		$merged['default_og_image_id']     = max( 0, (int) $merged['default_og_image_id'] );
+		$merged['brand_logo_id']           = max( 0, (int) $merged['brand_logo_id'] );
+		$merged['brand_icon_id']           = max( 0, (int) $merged['brand_icon_id'] );
+		$merged['support_section_heading'] = '' !== trim( (string) $merged['support_section_heading'] ) ? trim( (string) $merged['support_section_heading'] ) : $defaults['support_section_heading'];
+		$merged['donation_enabled']        = ! empty( $merged['donation_enabled'] );
+		$merged['donation_on_ticket']      = array_key_exists( 'donation_on_ticket', $stored ) ? ! empty( $stored['donation_on_ticket'] ) : $merged['donation_enabled'];
+		$merged['qris_attachment_id']      = max( 0, (int) $merged['qris_attachment_id'] );
+		$merged['donation_heading']        = '' !== trim( (string) $merged['donation_heading'] ) ? trim( (string) $merged['donation_heading'] ) : $defaults['donation_heading'];
+		$merged['donation_description']    = trim( (string) $merged['donation_description'] );
+		$merged['donation_dialog_lead']    = '' !== trim( (string) $merged['donation_dialog_lead'] ) ? trim( (string) $merged['donation_dialog_lead'] ) : $defaults['donation_dialog_lead'];
+		$merged['volunteer_enabled']       = ! empty( $merged['volunteer_enabled'] );
+		$merged['volunteer_heading']       = '' !== trim( (string) $merged['volunteer_heading'] ) ? trim( (string) $merged['volunteer_heading'] ) : $defaults['volunteer_heading'];
+		$merged['volunteer_description']   = trim( (string) $merged['volunteer_description'] );
+		$merged['volunteer_button_label']  = '' !== trim( (string) $merged['volunteer_button_label'] ) ? trim( (string) $merged['volunteer_button_label'] ) : $defaults['volunteer_button_label'];
+		$merged['volunteer_url']           = trim( (string) $merged['volunteer_url'] );
+		$merged['privacy_url']             = Penalis_Event_Policy::sanitize_link_path_or_url( (string) $merged['privacy_url'], $defaults['privacy_url'] );
+		$merged['terms_url']               = Penalis_Event_Policy::sanitize_link_path_or_url( (string) $merged['terms_url'], '' );
+		$merged['default_capacity']        = max( 1, min( 5000, (int) $merged['default_capacity'] ) );
+		$merged['ticket_code_prefix']      = Penalis_Event_Policy::normalize_ticket_prefix( (string) $merged['ticket_code_prefix'] );
+		$merged['register_rate_limit']     = max( 1, min( 500, (int) $merged['register_rate_limit'] ) );
+		$merged['register_rate_window']    = max( 1, min( 1440, (int) $merged['register_rate_window'] ) );
+		$merged['checkin_rate_limit']      = max( 10, min( 2000, (int) $merged['checkin_rate_limit'] ) );
+		$merged['checkin_rate_window']     = max( 1, min( 60, (int) $merged['checkin_rate_window'] ) );
+		$merged['trusted_proxies']         = Penalis_Event_Policy::sanitize_trusted_proxies( (string) $merged['trusted_proxies'] );
+
 		if ( empty( $merged['default_categories'] ) || ! is_array( $merged['default_categories'] ) ) {
 			$merged['default_categories'] = $defaults['default_categories'];
 		}
@@ -242,5 +288,62 @@ final class Penalis_Event_Schema {
 		}
 
 		return PENALIS_EVENT_URL . 'assets/images/qris-penalis.webp';
+	}
+
+	/**
+	 * Resolve brand wordmark logo URL for E-Ticket and Share Cards.
+	 *
+	 * @return string
+	 */
+	public static function brand_logo_url() {
+		$settings = self::settings();
+		$id       = (int) $settings['brand_logo_id'];
+
+		if ( $id > 0 && function_exists( 'wp_get_attachment_image_url' ) ) {
+			$url = wp_get_attachment_image_url( $id, 'full' );
+			if ( is_string( $url ) && '' !== $url ) {
+				return $url;
+			}
+		}
+
+		return PENALIS_EVENT_URL . 'assets/images/logo.png';
+	}
+
+	/**
+	 * Resolve brand watermark icon URL for Share Cards.
+	 *
+	 * @return string
+	 */
+	public static function brand_icon_url() {
+		$settings = self::settings();
+		$id       = (int) $settings['brand_icon_id'];
+
+		if ( $id > 0 && function_exists( 'wp_get_attachment_image_url' ) ) {
+			$url = wp_get_attachment_image_url( $id, 'full' );
+			if ( is_string( $url ) && '' !== $url ) {
+				return $url;
+			}
+		}
+
+		return PENALIS_EVENT_URL . 'assets/images/icon.png';
+	}
+
+	/**
+	 * Resolve default Open Graph share image URL for `/event/` pages.
+	 *
+	 * @return string Empty string when not configured.
+	 */
+	public static function default_og_image_url() {
+		$settings = self::settings();
+		$id       = (int) $settings['default_og_image_id'];
+
+		if ( $id > 0 && function_exists( 'wp_get_attachment_image_url' ) ) {
+			$url = wp_get_attachment_image_url( $id, 'large' );
+			if ( is_string( $url ) && '' !== $url ) {
+				return $url;
+			}
+		}
+
+		return '';
 	}
 }

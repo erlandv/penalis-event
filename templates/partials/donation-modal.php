@@ -10,13 +10,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $penalis_event_settings = Penalis_Event_Schema::settings();
-if ( empty( $penalis_event_settings['donation_enabled'] ) ) {
+if ( empty( $penalis_event_settings['donation_on_ticket'] ) ) {
 	return;
 }
 
-$penalis_qris_url = Penalis_Event_Schema::qris_image_url();
-$penalis_heading  = (string) ( $penalis_event_settings['donation_heading'] ?? 'Dukung Sesuka Hati' );
-$penalis_desc     = (string) ( $penalis_event_settings['donation_description'] ?? '' );
+$penalis_qris_url    = Penalis_Event_Schema::qris_image_url();
+$penalis_heading     = (string) ( $penalis_event_settings['donation_heading'] ?? 'Dukung Sesuka Hati' );
+$penalis_desc        = (string) ( $penalis_event_settings['donation_description'] ?? '' );
+$penalis_dialog_lead = (string) ( $penalis_event_settings['donation_dialog_lead'] ?? '' );
 ?>
 <section class="pe-card pe-donation-card" aria-labelledby="pe-donation-title">
 	<div class="pe-donation-card__body">

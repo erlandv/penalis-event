@@ -443,14 +443,28 @@ final class Penalis_Event_Policy {
 	}
 
 	/**
+	 * Normalize a ticket code prefix (`A-Z0-9`, 2-6 chars, fallback `PEN`).
+	 *
+	 * @param string $prefix Raw prefix.
+	 * @return string
+	 */
+	public static function normalize_ticket_prefix( $prefix ) {
+		$clean = strtoupper( (string) preg_replace( '/[^A-Za-z0-9]/', '', trim( (string) $prefix ) ) );
+		$clean = substr( $clean, 0, 6 );
+
+		return strlen( $clean ) >= 2 ? $clean : 'PEN';
+	}
+
+	/**
 	 * Build a human-readable ticket code (e.g. `PEN-HRT2-0042`).
 	 *
 	 * @param string $series_name  Series name.
 	 * @param string $edition_slug Edition slug or name.
 	 * @param int    $sequence     Positive registration sequence number.
+	 * @param string $prefix       Optional organization prefix (defaults to `PEN`).
 	 * @return string
 	 */
-	public static function format_ticket_code( $series_name, $edition_slug, $sequence ) {
+	public static function format_ticket_code( $series_name, $edition_slug, $sequence, $prefix = 'PEN' ) {
 		$words   = preg_split( '/[^a-zA-Z0-9]+/', trim( (string) $series_name ) );
 		$acronym = '';
 		foreach ( (array) $words as $word ) {
@@ -470,7 +484,198 @@ final class Penalis_Event_Policy {
 			$num = $m[1];
 		}
 
-		return sprintf( 'PEN-%s%s-%04d', $acronym, $num, max( 1, (int) $sequence ) );
+		return sprintf( '%s-%s%s-%04d', self::normalize_ticket_prefix( $prefix ), $acronym, $num, max( 1, (int) $sequence ) );
+	}
+
+	/**
+	 * Sanitize a relative path (`/kebijakan-privasi/`) or `http(s)` URL.
+	 *
+	 * Rejects unsafe schemes (`javascript:`, `data:`, protocol-relative `//`).
+	 *
+	 * @param string $raw      Raw link value.
+	 * @param string $fallback Fallback value when empty or invalid.
+	 * @return string
+	 */
+	public static function sanitize_link_path_or_url( $raw, $fallback = '' ) {
+		$value = trim( (string) $raw );
+		if ( '' === $value ) {
+			return $fallback;
+		}
+
+		if ( 0 === strpos( $value, '/' ) && 0 !== strpos( $value, '//' ) ) {
+			return (string) preg_replace( '/[\x00-\x1F\x7F\s]/', '', $value );
+		}
+
+		if ( 1 === preg_match( '#^https?://[^\s<>"\']+$#i', $value ) ) {
+			return $value;
+		}
+
+		return $fallback;
+	}
+
+	/**
+	 * Parse and sanitize newline- or comma-separated trusted proxy IP/CIDR entries.
+	 *
+	 * @param string $raw Raw proxy list.
+	 * @return string Normalized newline-separated list.
+	 */
+	public static function sanitize_trusted_proxies( $raw ) {
+		$tokens = preg_split( '/[\r\n,]+/', (string) $raw );
+		$valid  = array();
+
+		foreach ( (array) $tokens as $token ) {
+			$entry = trim( (string) $token );
+			if ( '' === $entry ) {
+				continue;
+			}
+
+			if ( false !== strpos( $entry, '/' ) ) {
+				$parts = explode( '/', $entry, 2 );
+				$ip    = trim( $parts[0] );
+				$bits  = $parts[1];
+				if ( '' === $bits || ! ctype_digit( $bits ) ) {
+					continue;
+				}
+				$prefix = (int) $bits;
+				if ( false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) && $prefix >= 0 && $prefix <= 32 ) {
+					$normalized = $ip . '/' . $prefix;
+				} elseif ( false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) && $prefix >= 0 && $prefix <= 128 ) {
+					$normalized = $ip . '/' . $prefix;
+				} else {
+					continue;
+				}
+			} elseif ( false !== filter_var( $entry, FILTER_VALIDATE_IP ) ) {
+				$normalized = $entry;
+			} else {
+				continue;
+			}
+
+			if ( ! in_array( $normalized, $valid, true ) ) {
+				$valid[] = $normalized;
+			}
+			if ( count( $valid ) >= 100 ) {
+				break;
+			}
+		}
+
+		return implode( "\n", $valid );
+	}
+
+	/**
+	 * Check whether an IP address matches an exact IP or CIDR range (IPv4 or IPv6).
+	 *
+	 * @param string $ip   Candidate IP address.
+	 * @param string $cidr Exact IP or `ip/prefix` CIDR range.
+	 * @return bool
+	 */
+	public static function ip_in_cidr( $ip, $cidr ) {
+		$ip   = trim( (string) $ip );
+		$cidr = trim( (string) $cidr );
+		if ( '' === $ip || '' === $cidr ) {
+			return false;
+		}
+
+		if ( false === strpos( $cidr, '/' ) ) {
+			$ip_bin   = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			$cidr_bin = @inet_pton( $cidr ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			return false !== $ip_bin && false !== $cidr_bin && $ip_bin === $cidr_bin;
+		}
+
+		list( $subnet, $bits_raw ) = explode( '/', $cidr, 2 );
+		if ( ! ctype_digit( $bits_raw ) ) {
+			return false;
+		}
+
+		$ip_bin     = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		$subnet_bin = @inet_pton( $subnet ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		if ( false === $ip_bin || false === $subnet_bin || strlen( $ip_bin ) !== strlen( $subnet_bin ) ) {
+			return false;
+		}
+
+		$max_bits = strlen( $ip_bin ) * 8;
+		$bits     = (int) $bits_raw;
+		if ( $bits < 0 || $bits > $max_bits ) {
+			return false;
+		}
+
+		$full_bytes = intdiv( $bits, 8 );
+		$rem_bits   = $bits % 8;
+
+		if ( $full_bytes > 0 && substr( $ip_bin, 0, $full_bytes ) !== substr( $subnet_bin, 0, $full_bytes ) ) {
+			return false;
+		}
+
+		if ( $rem_bits > 0 ) {
+			$mask = ( 0xFF << ( 8 - $rem_bits ) ) & 0xFF;
+			if ( ( ord( $ip_bin[ $full_bytes ] ) & $mask ) !== ( ord( $subnet_bin[ $full_bytes ] ) & $mask ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Resolve the real client IP while preventing proxy header spoofing.
+	 *
+	 * Proxy headers (`CF-Connecting-IP`, `X-Forwarded-For`) are honored ONLY
+	 * when `REMOTE_ADDR` matches one of the configured trusted proxy IPs/CIDRs.
+	 *
+	 * @param string $remote_addr         Direct peer IP (`$_SERVER['REMOTE_ADDR']`).
+	 * @param string $cf_connecting_ip    Optional `HTTP_CF_CONNECTING_IP`.
+	 * @param string $x_forwarded_for     Optional `HTTP_X_FORWARDED_FOR`.
+	 * @param string $trusted_proxies_raw Newline-separated trusted proxy IPs/CIDRs.
+	 * @return string
+	 */
+	public static function resolve_client_ip( $remote_addr, $cf_connecting_ip = '', $x_forwarded_for = '', $trusted_proxies_raw = '' ) {
+		$remote = trim( (string) $remote_addr );
+		if ( '' === $remote || false === filter_var( $remote, FILTER_VALIDATE_IP ) ) {
+			return '0.0.0.0';
+		}
+
+		$sanitized_list = self::sanitize_trusted_proxies( $trusted_proxies_raw );
+		if ( '' === $sanitized_list ) {
+			return $remote;
+		}
+
+		$proxies         = explode( "\n", $sanitized_list );
+		$is_trusted_peer = false;
+		foreach ( $proxies as $proxy ) {
+			if ( self::ip_in_cidr( $remote, $proxy ) ) {
+				$is_trusted_peer = true;
+				break;
+			}
+		}
+
+		if ( ! $is_trusted_peer ) {
+			return $remote;
+		}
+
+		$cf = trim( (string) $cf_connecting_ip );
+		if ( '' !== $cf && false !== filter_var( $cf, FILTER_VALIDATE_IP ) ) {
+			return $cf;
+		}
+
+		if ( '' !== trim( (string) $x_forwarded_for ) ) {
+			$chain = array_reverse( array_map( 'trim', explode( ',', (string) $x_forwarded_for ) ) );
+			foreach ( $chain as $hop ) {
+				if ( '' === $hop || false === filter_var( $hop, FILTER_VALIDATE_IP ) ) {
+					continue;
+				}
+				$hop_is_proxy = false;
+				foreach ( $proxies as $proxy ) {
+					if ( self::ip_in_cidr( $hop, $proxy ) ) {
+						$hop_is_proxy = true;
+						break;
+					}
+				}
+				if ( ! $hop_is_proxy ) {
+					return $hop;
+				}
+			}
+		}
+
+		return $remote;
 	}
 
 	/**

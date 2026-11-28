@@ -114,8 +114,11 @@ final class Penalis_Event_Rest_Api {
 			);
 		}
 
-		// IP rate limit: 15 registration attempts per 10 minutes.
-		if ( ! Penalis_Event_Rate_Limiter::hit( 'register', 15, 600 ) ) {
+		// IP rate limit configured in Penalis Event -> Pengaturan -> Keamanan & Data.
+		$settings    = Penalis_Event_Schema::settings();
+		$reg_limit   = (int) $settings['register_rate_limit'];
+		$reg_window  = (int) $settings['register_rate_window'] * 60;
+		if ( ! Penalis_Event_Rate_Limiter::hit( 'register', $reg_limit, $reg_window ) ) {
 			return new WP_Error(
 				'penalis_event_rate_limited',
 				'Terlalu banyak percobaan pendaftaran dari jaringan ini. Silakan tunggu beberapa menit lalu coba lagi.',
@@ -162,8 +165,11 @@ final class Penalis_Event_Rest_Api {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public static function handle_checkin( WP_REST_Request $request ) {
-		// Generous rate limit for fast venue scanning: 120 scans / minute / IP.
-		if ( ! Penalis_Event_Rate_Limiter::hit( 'checkin', 120, 60 ) ) {
+		// Rate limit for venue scanning configured in Penalis Event -> Pengaturan -> Keamanan & Data.
+		$settings      = Penalis_Event_Schema::settings();
+		$scan_limit    = (int) $settings['checkin_rate_limit'];
+		$scan_window   = (int) $settings['checkin_rate_window'] * 60;
+		if ( ! Penalis_Event_Rate_Limiter::hit( 'checkin', $scan_limit, $scan_window ) ) {
 			return new WP_Error(
 				'penalis_event_rate_limited',
 				'Terlalu banyak permintaan scan dalam satu menit. Tunggu sebentar lalu lanjutkan.',

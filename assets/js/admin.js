@@ -46,44 +46,83 @@
 		});
 	});
 
-	// QRIS Media Library picker on Pengaturan screen
-	var pickBtn = document.getElementById('pe-pick-qris-btn');
-	var resetBtn = document.getElementById('pe-reset-qris-btn');
-	var hiddenId = document.getElementById('pe-qris-attachment-id');
-	var previewImg = document.getElementById('pe-qris-preview-img');
-
-	if (pickBtn && hiddenId && previewImg && window.wp && window.wp.media) {
-		var frame = null;
-		pickBtn.addEventListener('click', function () {
-			if (!frame) {
-				frame = window.wp.media({
-					title: 'Pilih Gambar QRIS Donasi',
-					button: { text: 'Gunakan Gambar Ini' },
-					library: { type: 'image' },
-					multiple: false
-				});
-
-				frame.on('select', function () {
-					var attachment = frame.state().get('selection').first().toJSON();
-					if (attachment && attachment.id) {
-						hiddenId.value = String(attachment.id);
-						previewImg.src = attachment.url || previewImg.src;
-					}
-				});
-			}
-			frame.open();
-		});
-	}
-
-	if (resetBtn && hiddenId && previewImg) {
-		resetBtn.addEventListener('click', function () {
-			hiddenId.value = '0';
-			var def = previewImg.getAttribute('data-default-src');
-			if (def) {
-				previewImg.src = def;
+	// Mobile tab switcher on Pengaturan screen
+	document.querySelectorAll('[data-pe-mobile-nav]').forEach(function (selectEl) {
+		selectEl.addEventListener('change', function () {
+			if (selectEl.value) {
+				window.location.href = selectEl.value;
 			}
 		});
-	}
+	});
+
+	// Declarative Media Library pickers on Pengaturan screen (QRIS, Brand Logo, Brand Icon, OG Image)
+	document.querySelectorAll('[data-pe-media-picker]').forEach(function (root) {
+		var pickBtn = root.querySelector('[data-pe-media-pick]');
+		var resetBtn = root.querySelector('[data-pe-media-reset]');
+		var clearBtn = root.querySelector('[data-pe-media-clear]');
+		var hiddenId = root.querySelector('[data-pe-media-input]');
+		var previewWrap = root.querySelector('[data-pe-media-preview-wrap]');
+		var previewImg = root.querySelector('[data-pe-media-img]');
+		var title = root.getAttribute('data-picker-title') || 'Pilih Gambar';
+		var buttonText = root.getAttribute('data-picker-button') || 'Gunakan Gambar Ini';
+		var mode = root.getAttribute('data-picker-mode') || 'fallback';
+
+		if (pickBtn && hiddenId && previewImg && window.wp && window.wp.media) {
+			var frame = null;
+			pickBtn.addEventListener('click', function () {
+				if (!frame) {
+					frame = window.wp.media({
+						title: title,
+						button: { text: buttonText },
+						library: { type: 'image' },
+						multiple: false
+					});
+
+					frame.on('select', function () {
+						var attachment = frame.state().get('selection').first().toJSON();
+						if (attachment && attachment.id) {
+							hiddenId.value = String(attachment.id);
+							previewImg.src = attachment.url || previewImg.src;
+							if (previewWrap) {
+								previewWrap.hidden = false;
+							}
+							if (mode === 'clearable') {
+								pickBtn.textContent = 'Ganti Gambar';
+								if (clearBtn) {
+									clearBtn.hidden = false;
+								}
+							}
+						}
+					});
+				}
+				frame.open();
+			});
+		}
+
+		if (resetBtn && hiddenId && previewImg) {
+			resetBtn.addEventListener('click', function () {
+				hiddenId.value = '0';
+				var def = previewImg.getAttribute('data-default-src');
+				if (def) {
+					previewImg.src = def;
+				}
+			});
+		}
+
+		if (clearBtn && hiddenId && previewImg) {
+			clearBtn.addEventListener('click', function () {
+				hiddenId.value = '0';
+				previewImg.src = '';
+				if (previewWrap) {
+					previewWrap.hidden = true;
+				}
+				clearBtn.hidden = true;
+				if (pickBtn) {
+					pickBtn.textContent = 'Pilih dari Media Library';
+				}
+			});
+		}
+	});
 
 	// Reusable thumbnail Media Library picker helper (Segmen & Fragmen forms)
 	function bindImagePicker(opts) {

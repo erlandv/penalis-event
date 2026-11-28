@@ -46,12 +46,22 @@ final class Penalis_Event_Rate_Limiter {
 	}
 
 	/**
-	 * Resolve client IP from REMOTE_ADDR (safe default).
+	 * Resolve client IP from REMOTE_ADDR, honoring proxy headers only when
+	 * REMOTE_ADDR belongs to the configured trusted proxy list.
 	 *
 	 * @return string
 	 */
 	public static function client_ip() {
-		$raw = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		return '' !== $raw ? $raw : '0.0.0.0';
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$cf_ip  = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) : '';
+		$xff    = isset( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) : '';
+
+		$trusted = '';
+		if ( class_exists( 'Penalis_Event_Schema' ) ) {
+			$settings = Penalis_Event_Schema::settings();
+			$trusted  = (string) ( $settings['trusted_proxies'] ?? '' );
+		}
+
+		return Penalis_Event_Policy::resolve_client_ip( $remote, $cf_ip, $xff, $trusted );
 	}
 }

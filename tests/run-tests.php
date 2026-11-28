@@ -170,5 +170,27 @@ assert_same( 'Rabu, 5 Agu 2026', Penalis_Event_Policy::format_short_indonesian_d
 assert_same( '', Penalis_Event_Policy::format_short_indonesian_date( '2026-02-31' ), 'Rejects invalid calendar date in compact formatter' );
 assert_same( '', Penalis_Event_Policy::format_short_indonesian_date( '' ), 'Empty date returns empty compact label' );
 
+// Settings helpers: ticket prefix, legal URL sanitization, trusted proxy & IP resolution.
+assert_same( 'PEN', Penalis_Event_Policy::normalize_ticket_prefix( '' ), 'Empty ticket prefix falls back to PEN' );
+assert_same( 'PEN', Penalis_Event_Policy::normalize_ticket_prefix( 'A' ), 'Single-char ticket prefix falls back to PEN' );
+assert_same( 'HRT26', Penalis_Event_Policy::normalize_ticket_prefix( ' hrt-26! ' ), 'Normalizes ticket prefix to uppercase alphanumeric' );
+assert_same( 'ABCDEF', Penalis_Event_Policy::normalize_ticket_prefix( 'abcdefghij' ), 'Clamps ticket prefix to max 6 chars' );
+assert_same( 'PNL-HRT2-0007', Penalis_Event_Policy::format_ticket_code( 'Hari Raya Tulisan', 'fragmen-2', 7, 'pnl' ), 'Formats ticket code with custom prefix' );
+
+assert_same( '/ketentuan-layanan/', Penalis_Event_Policy::sanitize_link_path_or_url( '/ketentuan-layanan/' ), 'Accepts safe relative legal path' );
+assert_same( 'https://penalis.com/kebijakan-privasi/', Penalis_Event_Policy::sanitize_link_path_or_url( 'https://penalis.com/kebijakan-privasi/' ), 'Accepts HTTPS legal URL' );
+assert_same( '/fallback/', Penalis_Event_Policy::sanitize_link_path_or_url( 'javascript:alert(1)', '/fallback/' ), 'Rejects javascript: URL with fallback' );
+assert_same( '', Penalis_Event_Policy::sanitize_link_path_or_url( '//evil.example/path', '' ), 'Rejects protocol-relative URL' );
+
+assert_same( "127.0.0.1\n173.245.48.0/20\n2400:cb00::/32", Penalis_Event_Policy::sanitize_trusted_proxies( "127.0.0.1, invalid-ip\n173.245.48.0/20\n173.245.48.0/20\n2400:cb00::/32\n10.0.0.1/99" ), 'Sanitizes valid IPv4/IPv6/CIDR proxy entries and drops invalid/duplicate ones' );
+assert_true( Penalis_Event_Policy::ip_in_cidr( '173.245.48.42', '173.245.48.0/20' ), 'Matches IPv4 inside CIDR range' );
+assert_true( ! Penalis_Event_Policy::ip_in_cidr( '173.245.64.1', '173.245.48.0/20' ), 'Rejects IPv4 outside CIDR range' );
+assert_true( Penalis_Event_Policy::ip_in_cidr( '2400:cb00:2048:1::6814:155', '2400:cb00::/32' ), 'Matches IPv6 inside CIDR range' );
+
+assert_same( '203.0.113.50', Penalis_Event_Policy::resolve_client_ip( '203.0.113.50', '198.51.100.9', '198.51.100.9', '' ), 'Ignores proxy headers when no trusted proxies are configured' );
+assert_same( '203.0.113.50', Penalis_Event_Policy::resolve_client_ip( '203.0.113.50', '198.51.100.9', '198.51.100.9', '127.0.0.1' ), 'Ignores spoofed proxy headers from untrusted peer' );
+assert_same( '198.51.100.9', Penalis_Event_Policy::resolve_client_ip( '173.245.48.42', '198.51.100.9', '192.0.2.1', '173.245.48.0/20' ), 'Honors CF-Connecting-IP when peer matches trusted proxy CIDR' );
+assert_same( '198.51.100.44', Penalis_Event_Policy::resolve_client_ip( '127.0.0.1', '', '192.0.2.1, 198.51.100.44, 10.0.0.5', "127.0.0.1\n10.0.0.0/8" ), 'Picks rightmost non-trusted X-Forwarded-For hop' );
+
 echo sprintf( "Penalis Event tests: %d passed, %d failed\n", $passed, $failed );
 exit( $failed > 0 ? 1 : 0 );

@@ -452,7 +452,11 @@ final class Penalis_Event_Repository {
 			return new WP_Error( 'validation_error', 'Format alamat email tidak valid.', array( 'status' => 422, 'field' => 'email' ) );
 		}
 		if ( ! $consent ) {
-			return new WP_Error( 'validation_error', 'Kamu harus menyetujui Kebijakan Privasi sebelum mendaftar.', array( 'status' => 422, 'field' => 'privacy_consent' ) );
+			$settings = Penalis_Event_Schema::settings();
+			$msg      = '' !== (string) ( $settings['terms_url'] ?? '' )
+				? 'Kamu harus menyetujui Ketentuan Layanan dan Kebijakan Privasi sebelum mendaftar.'
+				: 'Kamu harus menyetujui Kebijakan Privasi sebelum mendaftar.';
+			return new WP_Error( 'validation_error', $msg, array( 'status' => 422, 'field' => 'privacy_consent' ) );
 		}
 
 		$lock_name = 'penalis_event_reg_' . $edition_id;
@@ -543,15 +547,17 @@ final class Penalis_Event_Repository {
 			}
 
 			// Compute next sequence number for human-readable ticket code.
+			$settings      = Penalis_Event_Schema::settings();
+			$ticket_prefix = (string) ( $settings['ticket_code_prefix'] ?? 'PEN' );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$total_rows  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$regs_table} WHERE edition_id = %d", $edition_id ) );
 			$seq         = $total_rows + 1;
-			$ticket_code = Penalis_Event_Policy::format_ticket_code( (string) $edition['series_name'], (string) $edition['slug'], $seq );
+			$ticket_code = Penalis_Event_Policy::format_ticket_code( (string) $edition['series_name'], (string) $edition['slug'], $seq, $ticket_prefix );
 
 			// Ensure ticket code is unique even if earlier rows existed.
 			while ( (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$regs_table} WHERE ticket_code = %s", $ticket_code ) ) > 0 ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				++$seq;
-				$ticket_code = Penalis_Event_Policy::format_ticket_code( (string) $edition['series_name'], (string) $edition['slug'], $seq );
+				$ticket_code = Penalis_Event_Policy::format_ticket_code( (string) $edition['series_name'], (string) $edition['slug'], $seq, $ticket_prefix );
 			}
 
 			$raw_token  = Penalis_Event_Policy::generate_ticket_token();

@@ -146,6 +146,7 @@ final class Penalis_Event_Frontend {
 				}
 				$context['segments']    = $segments;
 				$context['series_list'] = $segments;
+				$context['og_image']    = Penalis_Event_Schema::default_og_image_url();
 				status_header( 200 );
 				break;
 
@@ -185,6 +186,7 @@ final class Penalis_Event_Frontend {
 				$context['page_title']  = (string) $series['name'] . ' — Event Penalis';
 				$context['description'] = ! empty( $series['description'] ) ? wp_strip_all_tags( (string) $series['description'] ) : $context['description'];
 				$context['canonical']   = self::series_url( (string) $series['slug'] );
+				$context['og_image']    = '' !== $series_thumb_url ? $series_thumb_url : Penalis_Event_Schema::default_og_image_url();
 				status_header( 200 );
 				break;
 
@@ -219,6 +221,7 @@ final class Penalis_Event_Frontend {
 					? wp_trim_words( wp_strip_all_tags( (string) $edition['description'] ), 28 )
 					: $context['description'];
 				$context['canonical']   = self::edition_url( (string) $edition['series_slug'], (string) $edition['slug'] );
+				$context['og_image']    = '' !== $edition['thumbnail_url'] ? $edition['thumbnail_url'] : Penalis_Event_Schema::default_og_image_url();
 				status_header( 200 );
 				break;
 
@@ -337,9 +340,10 @@ final class Penalis_Event_Frontend {
 			echo '<meta name="robots" content="noindex, nofollow, noarchive">' . "\n";
 		}
 
-		$title = (string) ( self::$context['page_title'] ?? 'Event Penalis' );
-		$desc  = (string) ( self::$context['description'] ?? '' );
-		$url   = (string) ( self::$context['canonical'] ?? '' );
+		$title    = (string) ( self::$context['page_title'] ?? 'Event Penalis' );
+		$desc     = (string) ( self::$context['description'] ?? '' );
+		$url      = (string) ( self::$context['canonical'] ?? '' );
+		$og_image = (string) ( self::$context['og_image'] ?? '' );
 
 		if ( '' !== $desc && empty( self::$context['noindex'] ) ) {
 			echo '<meta name="description" content="' . esc_attr( $desc ) . '">' . "\n";
@@ -348,6 +352,10 @@ final class Penalis_Event_Frontend {
 			echo '<meta property="og:type" content="website">' . "\n";
 			if ( '' !== $url ) {
 				echo '<meta property="og:url" content="' . esc_url( $url ) . '">' . "\n";
+			}
+			if ( '' !== $og_image ) {
+				echo '<meta property="og:image" content="' . esc_url( $og_image ) . '">' . "\n";
+				echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
 			}
 		}
 	}

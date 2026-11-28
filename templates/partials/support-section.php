@@ -23,11 +23,14 @@ if ( ! $pe_show_donation && ! $pe_show_volunteer ) {
 	return;
 }
 
-$penalis_qris_url = Penalis_Event_Schema::qris_image_url();
-$penalis_heading  = (string) ( $pe_support_settings['donation_heading'] ?? 'Dukung Sesuka Hati' );
-$pe_don_desc      = trim( (string) ( $pe_support_settings['donation_description'] ?? '' ) );
-$pe_vol_heading   = (string) ( $pe_support_settings['volunteer_heading'] ?? 'Gabung Jadi Volunteer' );
-$pe_vol_desc      = trim( (string) ( $pe_support_settings['volunteer_description'] ?? '' ) );
+$penalis_qris_url    = Penalis_Event_Schema::qris_image_url();
+$penalis_heading     = (string) ( $pe_support_settings['donation_heading'] ?? 'Dukung Sesuka Hati' );
+$penalis_dialog_lead = (string) ( $pe_support_settings['donation_dialog_lead'] ?? '' );
+$pe_section_heading  = (string) ( $pe_support_settings['support_section_heading'] ?? 'Dukung Penalis' );
+$pe_don_desc         = trim( (string) ( $pe_support_settings['donation_description'] ?? '' ) );
+$pe_vol_heading      = (string) ( $pe_support_settings['volunteer_heading'] ?? 'Gabung Jadi Volunteer' );
+$pe_vol_desc         = trim( (string) ( $pe_support_settings['volunteer_description'] ?? '' ) );
+$pe_vol_btn_label    = (string) ( $pe_support_settings['volunteer_button_label'] ?? 'Join Volunteer' );
 
 $pe_site_host    = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 $pe_vol_host     = (string) wp_parse_url( $pe_vol_url, PHP_URL_HOST );
@@ -35,7 +38,7 @@ $pe_vol_external = '' !== $pe_vol_host && strtolower( $pe_vol_host ) !== strtolo
 $pe_is_single    = ! ( $pe_show_donation && $pe_show_volunteer );
 ?>
 <section class="pe-support-section" aria-labelledby="pe-support-heading">
-	<h2 id="pe-support-heading" class="pe-edition-section-title">Dukung Penalis</h2>
+	<h2 id="pe-support-heading" class="pe-edition-section-title"><?php echo esc_html( $pe_section_heading ); ?></h2>
 
 	<div class="pe-support-grid <?php echo $pe_is_single ? 'pe-support-grid--single' : ''; ?>">
 		<?php if ( $pe_show_donation ) : ?>
@@ -81,7 +84,7 @@ $pe_is_single    = ! ( $pe_show_donation && $pe_show_volunteer );
 						href="<?php echo esc_url( $pe_vol_url ); ?>"
 						<?php echo $pe_vol_external ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>
 					>
-						<span>Join Volunteer</span>
+						<span><?php echo esc_html( $pe_vol_btn_label ); ?></span>
 						<?php if ( $pe_vol_external ) : ?>
 							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 								<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />

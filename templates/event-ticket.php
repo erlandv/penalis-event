@@ -62,6 +62,9 @@ get_header();
 					}
 				}
 
+				$brand_logo_url = Penalis_Event_Schema::brand_logo_url();
+				$brand_icon_url = Penalis_Event_Schema::brand_icon_url();
+
 				$ticket_payload = array(
 					'ticketUrl'          => $ticket_url,
 					'editionUrl'         => $edition_url,
@@ -77,8 +80,8 @@ get_header();
 					'venue'              => (string) ( $ticket['venue'] ?? '' ),
 					'status'             => $reg_status,
 					'statusLabel'        => strtoupper( $status_badge_label ),
-					'logoUrl'            => PENALIS_EVENT_URL . 'assets/images/logo.png',
-					'iconUrl'            => PENALIS_EVENT_URL . 'assets/images/icon.png',
+					'logoUrl'            => $brand_logo_url,
+					'iconUrl'            => $brand_icon_url,
 					'customTemplate'     => $custom_template,
 				);
 				?>
@@ -94,7 +97,7 @@ get_header();
 						<header class="pe-ticket-card__header">
 							<div class="pe-ticket-card__brand">
 								<div class="pe-ticket-card__brand-mark">
-									<img src="<?php echo esc_url( PENALIS_EVENT_URL . 'assets/images/logo.png' ); ?>" alt="Penalis" class="pe-ticket-card__logo">
+									<img src="<?php echo esc_url( $brand_logo_url ); ?>" alt="Penalis" class="pe-ticket-card__logo">
 									<span class="pe-ticket-card__subbrand">E-TICKET</span>
 								</div>
 								<span class="pe-ticket-status pe-ticket-status--<?php echo esc_attr( $reg_status ); ?>">
