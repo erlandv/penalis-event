@@ -11,7 +11,7 @@
     "check": "npm run typecheck && npm run build"
   },
   "dependencies": {
-    "@zxing/browser": "^0.1.5",
+    "@zxing/browser": "^0.2.1",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
