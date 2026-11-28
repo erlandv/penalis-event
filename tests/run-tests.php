@@ -165,5 +165,10 @@ assert_same( Penalis_Event_Policy::STATUS_COMING_SOON, Penalis_Event_Policy::eff
 
 assert_true( ! in_array( Penalis_Event_Policy::STATUS_FULL, Penalis_Event_Policy::admin_edition_statuses(), true ), 'Kuota Penuh is not selectable manually by admin' );
 
+assert_same( 'Minggu, 27 Des 2026', Penalis_Event_Policy::format_short_indonesian_date( '2026-12-27' ), 'Formats compact Indonesian date with weekday for E-Ticket' );
+assert_same( 'Rabu, 5 Agu 2026', Penalis_Event_Policy::format_short_indonesian_date( '2026-08-05' ), 'Formats compact Indonesian date with weekday without leading zero' );
+assert_same( '', Penalis_Event_Policy::format_short_indonesian_date( '2026-02-31' ), 'Rejects invalid calendar date in compact formatter' );
+assert_same( '', Penalis_Event_Policy::format_short_indonesian_date( '' ), 'Empty date returns empty compact label' );
+
 echo sprintf( "Penalis Event tests: %d passed, %d failed\n", $passed, $failed );
 exit( $failed > 0 ? 1 : 0 );

@@ -528,6 +528,53 @@ final class Penalis_Event_Policy {
 	}
 
 	/**
+	 * Format a `YYYY-MM-DD` date in compact Indonesian with weekday (e.g. `Minggu, 27 Des 2026`).
+	 *
+	 * Ideal for space-constrained surfaces such as the E-Ticket meta grid.
+	 *
+	 * @param string $date_ymd Date string.
+	 * @return string
+	 */
+	public static function format_short_indonesian_date( $date_ymd ) {
+		$date_ymd = trim( (string) $date_ymd );
+		if ( 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/', $date_ymd, $m ) ) {
+			return '';
+		}
+
+		$year  = (int) $m[1];
+		$month = (int) $m[2];
+		$day   = (int) $m[3];
+		if ( ! checkdate( $month, $day, $year ) ) {
+			return '';
+		}
+
+		$ts = gmmktime( 12, 0, 0, $month, $day, $year );
+		if ( false === $ts ) {
+			return $date_ymd;
+		}
+
+		$days   = array( 'Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu' );
+		$months = array(
+			1  => 'Jan',
+			2  => 'Feb',
+			3  => 'Mar',
+			4  => 'Apr',
+			5  => 'Mei',
+			6  => 'Jun',
+			7  => 'Jul',
+			8  => 'Agu',
+			9  => 'Sep',
+			10 => 'Okt',
+			11 => 'Nov',
+			12 => 'Des',
+		);
+
+		$day_name = $days[ (int) gmdate( 'w', $ts ) ];
+
+		return sprintf( '%s, %d %s %d', $day_name, $day, $months[ $month ], $year );
+	}
+
+	/**
 	 * Format a time range (`14:00 – 17:00 WIB`).
 	 *
 	 * @param string $start Start time (`HH:MM`).

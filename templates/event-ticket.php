@@ -31,8 +31,9 @@ get_header();
 				$reg_status  = (string) $ticket['registration_status'];
 				$is_checked  = Penalis_Event_Policy::REG_CHECKED_IN === $reg_status;
 				$is_cancel   = Penalis_Event_Policy::REG_CANCELLED === $reg_status;
-				$date_label  = Penalis_Event_Policy::format_indonesian_date( (string) ( $ticket['event_date'] ?? '' ) );
-				$time_label  = Penalis_Event_Policy::format_time_range( (string) ( $ticket['start_time'] ?? '' ), (string) ( $ticket['end_time'] ?? '' ) );
+				$date_label        = Penalis_Event_Policy::format_indonesian_date( (string) ( $ticket['event_date'] ?? '' ) );
+				$ticket_date_label = Penalis_Event_Policy::format_short_indonesian_date( (string) ( $ticket['event_date'] ?? '' ) );
+				$time_label        = Penalis_Event_Policy::format_time_range( (string) ( $ticket['start_time'] ?? '' ), (string) ( $ticket['end_time'] ?? '' ) );
 				$ticket_url  = (string) ( $ctx['ticket_url'] ?? '' );
 				$edition_url = Penalis_Event_Frontend::edition_url( (string) $ticket['series_slug'], (string) $ticket['edition_slug'] );
 				$ig_raw      = ltrim( trim( (string) ( $ticket['instagram'] ?? '' ) ), '@' );
@@ -70,7 +71,8 @@ get_header();
 					'participantName'    => (string) $ticket['name'],
 					'instagram'          => $ig_display,
 					'attendanceCategory' => (string) $ticket['attendance_category'],
-					'dateLabel'          => $date_label,
+					'dateLabel'          => $ticket_date_label,
+					'shareDateLabel'     => $date_label,
 					'timeLabel'          => $time_label,
 					'venue'              => (string) ( $ticket['venue'] ?? '' ),
 					'status'             => $reg_status,
@@ -124,7 +126,7 @@ get_header();
 								</div>
 								<div class="pe-ticket-meta-item">
 									<dt class="pe-ticket-label">Tanggal</dt>
-									<dd class="pe-ticket-meta-value"><?php echo esc_html( '' !== $date_label ? $date_label : 'Menyusul' ); ?></dd>
+									<dd class="pe-ticket-meta-value"><?php echo esc_html( '' !== $ticket_date_label ? $ticket_date_label : 'Menyusul' ); ?></dd>
 								</div>
 								<?php if ( '' !== $time_label ) : ?>
 									<div class="pe-ticket-meta-item">
