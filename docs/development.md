@@ -1,0 +1,102 @@
+# Development, Testing, Release & QA Guide
+
+---
+
+## 1. Development Setup & Commands
+
+### Prerequisites
+
+- **WordPress 6.0+** with pretty permalinks enabled
+- **PHP 8.2+**
+- **Node.js 24 LTS** (`.nvmrc` pins `24`; minimum `22.12+`)
+- **MySQL / MariaDB** with InnoDB enabled
+
+### Common Commands
+
+Run from the plugin root directory:
+
+```bash
+# Install frontend build dependencies
+npm ci
+
+# Typecheck TypeScript and compile Vite bundles into build/
+npm run check
+
+# Development watch server (optional)
+npm run dev
+
+# Syntax-check plain admin/registration JS
+node --check assets/js/admin.js assets/js/event-register.js
+
+# PHP 8.2+ syntax lint across all shipped PHP files
+find . -maxdepth 3 -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l
+
+# Run plain-PHP domain policy tests
+php tests/run-tests.php
+```
+
+Copy or symlink the plugin directory into `wp-content/plugins/penalis-event/` in your local WordPress installation and ensure `npm run build` has generated `build/manifest.json`.
+
+---
+
+## 2. Test Architecture
+
+`tests/run-tests.php` executes without requiring a running WordPress instance or database because all pure business rules live in `Penalis_Event_Policy`. Current coverage includes:
+
+- Indonesian phone number normalization (`08...`, `+62...`, `62...`, separators) and validation
+- Instagram handle normalization and format validation
+- Slug normalization and ticket code prefix normalization + formatting
+- 192-bit token generation, SHA-256 hashing, and token extraction from `/event/t/<token>/` URLs or bare hex strings
+- CSV formula injection neutralization (`=`, `+`, `-`, `@`, tab, CR)
+- Indonesian date formatters (long `Minggu, 27 Desember 2026`, compact `Minggu, 27 Des 2026`), WIB time ranges, and WIB `datetime-local` <-> UTC conversions
+- Real-time `effective_status()` transitions (`scheduled`, `open`, `full`, `closed` by deadline, `coming_soon`, legacy `upcoming`/`full` mapping) and `is_closed_by_deadline()`
+- Custom Canva invitation config sanitization and clamping
+- Safe legal URL sanitization (`privacy_url`, `terms_url`)
+- Trusted proxy CIDR sanitization, IPv4/IPv6 CIDR matching, and anti-spoofing `resolve_client_ip()` resolution
+
+Whenever you add or change pure domain logic in `Penalis_Event_Policy`, add matching assertions to `tests/run-tests.php`.
+
+---
+
+## 3. CI/CD & Release Pipeline
+
+### Continuous Integration (`.github/workflows/ci.yml`)
+
+Runs on every push and pull request targeting `main`:
+1. **`php`** — PHP 8.2 syntax check across all tracked `.php` files + `php tests/run-tests.php`.
+2. **`frontend`** — Node 24 (`.nvmrc`), `npm ci`, `node --check` on plain JS assets, `npm run check`, and manifest validation proving `build/manifest.json` contains both `src/ticket.ts` and `src/checkin.ts` with existing output files.
+
+### Automated Release & Atomic VPS Deploy (`.github/workflows/release.yml`)
+
+Triggered when pushing a version tag (`v*`, e.g. `v1.0.0`):
+
+1. **Version synchronization check** — Fails fast if the Git tag disagrees with any of:
+   - `penalis-event.php` header `Version:`
+   - `PENALIS_EVENT_VERSION` in `penalis-event.php`
+   - `readme.txt` `Stable tag:`
+   - `package.json` `"version"`
+2. **Quality gate** — Runs PHP 8.2 lint, `tests/run-tests.php`, plain JS syntax check, and `npm run check`.
+3. **ZIP packaging & audit** — Produces `penalis-event-<version>.zip` containing only runtime files (`penalis-event.php`, `uninstall.php`, `readme.txt`, `license.txt`, `assets/`, `includes/`, `templates/`, `build/`). Rejects the release if `build/manifest.json` is missing or if `src/`, `tests/`, `docs/`, `node_modules/`, or `.github/` leaked into the archive.
+4. **GitHub Release** — Publishes the release and attaches the ZIP asset.
+5. **Production VPS Deploy (`deploy` job)** — Uses the `production` GitHub Environment secrets (`SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `REMOTE_BASE`, `POST_DEPLOY_CMD`) to extract the release into `${REMOTE_BASE}/releases/penalis-event/<version>`, atomically swap `current`, execute `POST_DEPLOY_CMD`, verify HTTP `200` on `https://penalis.com/` and `https://penalis.com/event/`, automatically roll back on failure, and retain the 5 newest releases.
+
+### Preparing a Release
+
+1. Update version in all four places (`penalis-event.php` header + constant, `readme.txt` `Stable tag:` + `Changelog` + `Upgrade Notice`, `package.json`, `package-lock.json`).
+2. Run all local quality checks (`php -l`, `php tests/run-tests.php`, `node --check`, `npm run check`).
+3. Commit (`chore: release vX.Y.Z`) and create an annotated tag:
+   ```bash
+   git tag -a vX.Y.Z -m "Release vX.Y.Z"
+   git push origin main vX.Y.Z
+   ```
+
+---
+
+## 4. Manual QA Checklist Before Production Release
+
+- [ ] **Clean activation:** Tables created cleanly, `/event/` loads without 404, no sample data inserted.
+- [ ] **Public catalog:** `/event/` shows Segmen cards; `/event/<segmen>/` shows Fragmen cards with thumbnails, badges, and Ulasan/Dokumentasi links for finished editions.
+- [ ] **Registration lifecycle:** Verify `Coming Soon` (`TBA`), `Segera Dibuka` (future WIB open time), `Pendaftaran Dibuka` (with optional deadline note), `Kuota Penuh` (reopens when a seat is cancelled before deadline), and `Pendaftaran Ditutup` (deadline expired).
+- [ ] **E-Ticket & PNG:** Register a test participant → verify `/event/t/<token>/` renders without phone/email/notes, displays compact date (`Minggu, 27 Des 2026`), downloads a crisp dynamic-height PNG, and opens QR-free Share Cards (themes + custom Canva 9:16 template).
+- [ ] **Check-in Scanner:** Open `/event/check-in/` as staff (verify guest redirects to login); scan QR or paste token → first scan succeeds, second scan reports already checked in, cancelled ticket is rejected.
+- [ ] **Admin console & Settings:** Verify all 4 Pengaturan tabs (`Umum & Brand`, `Dukung Penalis`, `Registrasi & Fragmen`, `Keamanan & Data`) save independently without overwriting other tabs, media pickers work, CSV export opens cleanly in Excel, and rate-limit reset restores defaults.

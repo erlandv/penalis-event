@@ -1,30 +1,151 @@
-# Penalis Event (WordPress Plugin)
+# Penalis Event
 
-Offline community event registration, instant QR digital tickets, and venue QR check-in console for **Penalis** (`penalis.com/event/...`).
+A self-contained WordPress plugin that provides an offline community event
+directory, zero-friction participant registration, instant QR digital tickets,
+personal invitation share cards, and a venue QR check-in console for the
+[Penalis](https://penalis.com) literary community (`penalis.com/event/...`).
 
-## Features (MVP)
+Penalis Event runs entirely inside WordPress using three custom InnoDB tables,
+native capabilities (`edit_others_posts` for staff, `manage_options` for
+settings), WordPress REST API endpoints, server-rendered PHP templates inside
+the active theme, and lightweight vanilla TypeScript bundles compiled with
+Vite — with no external SaaS backend and no React runtime overhead.
 
-- **Public event routes inside the active WordPress theme (`get_header()` / `get_footer()`):**
-  - `/event/` — Active & past event directory
-  - `/event/<series-slug>/` — Series overview and editions
-  - `/event/<series-slug>/<edition-slug>/` — Event details, live quota bar, optional QRIS donation modal, and zero-friction registration form (no account, no login, no OTP)
-  - `/event/t/<token>/` — Instant digital QR ticket with Canvas 2D PNG download and share/copy link (bearer credential, stored as SHA-256 hash only, never exposes phone/email/notes)
-  - `/event/check-in/` — Staff-only (`edit_others_posts`) browser camera QR check-in scanner with manual token fallback and session history
-- **WP Admin console (`Penalis Event`):**
-  - Manage **Seri Event** and **Fragmen** (editions)
-  - Live capacity & check-in stats, quick status transitions (`upcoming`, `open`, `closed`, `finished`, `cancelled`)
-  - Participant search/filter, manual check-in (lost ticket fallback), registration cancellation (atomically releases capacity), and formula-safe UTF-8 CSV export
-  - **Pengaturan**: QRIS Media Library image picker, donation copy/toggle, privacy policy URL, default attendance categories, and opt-in uninstall cleanup
-- **Concurrency & cache safety:**
-  - Three custom InnoDB tables (`{prefix}penalis_event_series`, `{prefix}penalis_event_editions`, `{prefix}penalis_event_registrations`)
-  - Per-edition MySQL `GET_LOCK` + transaction `SELECT ... FOR UPDATE` preventing last-seat overbooking and duplicate active phone registrations
-  - Single conditional `UPDATE ... WHERE checked_in_at IS NULL` preventing double check-ins
-  - `DONOTCACHEPAGE` + `Cache-Control: no-store, private` headers on dynamic routes and REST endpoints
+---
 
-## Local Development
+## Key Features
+
+- **Public Event Directory & Theme-Native Routes (`/event/`)** — Renders inside
+  the active WordPress theme (`get_header()` / `get_footer()`) under a strictly
+  scoped `.penalis-event-root` container across `/event/` (segment catalog),
+  `/event/<segmen>/` (segment detail & fragment grid), and
+  `/event/<segmen>/<fragmen>/` (fragment detail, live quota bar, and
+  registration form), with Open Graph tags and fallback OG images.
+- **Zero-Friction Public Registration** — Visitors register without creating an
+  account, logging in, or verifying OTPs. Validates Indonesian phone/WhatsApp
+  numbers (`+62`/`08` normalization), Instagram handles, attendance categories
+  (*Hadir Sebagai*), optional email/notes, honeypot traps, and configurable
+  Privacy Policy / Terms of Service consent.
+- **Automated WIB Registration Windows & Coming Soon (`TBA`)** — Admins choose
+  from 6 manual lifecycle states (`Draft`, `Coming Soon`, `Pendaftaran Dibuka`,
+  `Pendaftaran Ditutup`, `Selesai`, `Dibatalkan`). When set to `open`,
+  `Penalis_Event_Policy::effective_status()` automatically computes
+  **Segera Dibuka**, **Pendaftaran Dibuka**, **Kuota Penuh**, or
+  **Pendaftaran Ditutup** in real time from optional WIB `datetime-local`
+  open/close windows and live seat counts. Planned editions marked **Coming
+  Soon** render `TBA` for unannounced dates or venues.
+- **Instant Boarding-Pass QR E-Ticket (`/event/t/<token>/`)** — Generates a
+  192-bit bearer token (persisted only as a 64-char SHA-256 digest) and renders
+  a strict no-PII ticket card with compact Indonesian dates (`Minggu, 27 Des
+  2026`), QR Code, dynamic-height Canvas 2D PNG download, and copy-link action.
+- **Personal Invitation Share Cards (QR-Free)** — Client-side Canvas 2D PNG
+  generator for Instagram Story (`9:16`) and Feed (`1:1`) invitations in three
+  editorial themes (**Kertas**, **Senja**, **Malam**) plus optional per-fragment
+  custom Canva Story (`9:16`) templates with interactive drag-and-drop overlay
+  placement in `wp-admin`.
+- **Community Support ("Dukung Penalis")** — Unified support section pairing
+  voluntary QRIS donation cards (independently toggleable on event detail pages
+  and E-Tickets, with an accessible `<dialog>` modal) and a global volunteer
+  recruitment card.
+- **Staff QR Check-in Scanner (`/event/check-in/`)** — Staff-only
+  (`edit_others_posts`) two-column workspace with rear-camera scanning
+  (`@zxing/browser`), 3.5-second scan debounce, Web Audio chime, manual
+  token/URL fallback, and session scan log.
+- **Centralized `wp-admin` Console (`Penalis Event`)** — Manage **Segmen
+  Event**, **Fragmen** (including **Ulasan** & **Dokumentasi** links for
+  finished events), participant search/filter, manual check-in, capacity-releasing
+  cancellation, formula-safe UTF-8 CSV export, and a 2-column vertical sidebar
+  **Pengaturan** console (**Umum & Brand**, **Dukung Penalis**, **Registrasi &
+  Fragmen**, **Keamanan & Data**).
+- **Concurrency, Cache & Proxy Safety** — Per-edition MySQL advisory lock
+  (`GET_LOCK`) + transaction `SELECT ... FOR UPDATE` preventing last-seat
+  overbooking and active phone duplicates; atomic conditional `UPDATE` check-in;
+  `DONOTCACHEPAGE` + `Cache-Control: no-store, private` headers; and configurable
+  rate limits with anti-spoofing IPv4/IPv6 CIDR trusted proxy resolution.
+
+---
+
+## Requirements
+
+| Component | Version | Notes |
+| --- | --- | --- |
+| WordPress | 6.0+ | Requires pretty permalinks enabled |
+| PHP | 8.2+ | Production runtime |
+| MySQL / MariaDB | InnoDB | Required for `START TRANSACTION`, `FOR UPDATE`, and `GET_LOCK` |
+| Node.js & npm | Node 22.12+ (`.nvmrc` pins `24`), npm 10+ | Build-time only (not needed on the WordPress server) |
+
+---
+
+## Quick Start
+
+### Option A: Install from a Release ZIP
+
+1. Download `penalis-event-<version>.zip` from
+   [GitHub Releases](https://github.com/erlandv/penalis-event/releases).
+2. In WordPress Admin, go to **Plugins → Add New → Upload Plugin**, upload the
+   ZIP, and activate **Penalis Event**.
+3. Visit **Settings → Permalinks** and click **Save Changes** once.
+4. Open **Penalis Event → Pengaturan** to configure defaults, then create your
+   first **Segmen Event** and **Fragmen**.
+
+### Option B: Build from Source
 
 ```bash
-npm install
-npm run check         # TypeScript check + Vite production build (build/manifest.json)
+git clone https://github.com/erlandv/penalis-event.git
+cd penalis-event
+
+npm ci
+npm run build
+```
+
+Copy or symlink the plugin directory into `wp-content/plugins/penalis-event/`
+(ensuring the generated `build/` directory is present) and activate the plugin.
+
+---
+
+## Development & Quality Checks
+
+```bash
+# Install build dependencies
+npm ci
+
+# Frontend typecheck + Vite production build (updates build/manifest.json)
+npm run check
+
+# Plain JS syntax check
+node --check assets/js/admin.js assets/js/event-register.js
+
+# PHP 8.2 syntax lint across all shipped PHP files
+find . -maxdepth 3 -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l
+
+# Plain-PHP domain policy & formatting unit tests
 php tests/run-tests.php
 ```
+
+---
+
+## Documentation
+
+Detailed technical documentation is maintained in [`docs/`](docs/):
+
+- [**Architecture & Data Model**](docs/architecture.md) — System overview, file
+  map, InnoDB table schemas (v5), lifecycle & `effective_status()` state machine,
+  public routes, Share Card & E-Ticket rendering, and Settings architecture.
+- [**REST API & Frontend Contracts**](docs/rest-api.md) — Reference for
+  `penalis-event/v1/register` and `penalis-event/v1/checkin`, HTTP status codes,
+  validation errors, and inline JSON bootstrap payloads.
+- [**Security, Privacy & Concurrency Model**](docs/security.md) — Trust
+  boundaries, 192-bit SHA-256 bearer tokens, no-PII ticket invariant, MySQL
+  locks & transactions, rate limiting & trusted proxy CIDR matching, CSV safety,
+  and full-page cache bypass.
+- [**Development, Testing, Release & QA Guide**](docs/development.md) — Build
+  commands, test suite structure, CI/CD release & atomic VPS deploy pipeline,
+  version synchronization, and manual QA checklist.
+- [**AI Agent Orientation (`AGENTS.md`)**](AGENTS.md) — Context, invariants, and
+  working conventions for AI coding assistants.
+
+---
+
+## License
+
+Licensed under the [GNU General Public License v2.0 or later](license.txt).

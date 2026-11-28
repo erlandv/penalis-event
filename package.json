@@ -1,7 +1,8 @@
 {
   "name": "penalis-event",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
+  "description": "Offline community event registration, instant QR digital tickets, and venue check-in console for Penalis.",
   "type": "module",
   "scripts": {
     "dev": "vite",

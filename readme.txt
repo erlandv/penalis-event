@@ -1,0 +1,77 @@
+=== Penalis Event ===
+Contributors: penalis
+Tags: events, registration, tickets, qr-code, check-in, community
+Requires at least: 6.0
+Requires PHP: 8.2
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Offline community event registration, instant QR digital tickets, invitation share cards, and venue check-in console for Penalis.
+
+== Description ==
+
+Penalis Event adds a self-contained offline event directory, zero-friction participant registration, instant QR digital tickets, personal invitation share cards, and a browser-based venue QR check-in console to WordPress. It is built for the Penalis literary community (penalis.com) to manage recurring offline gatherings (**Segmen**) and individual editions (**Fragmen**) directly inside `wp-admin`.
+
+Key features:
+
+* **Public event directory & native theme integration (`/event/`).** Renders inside the active WordPress theme (`get_header()` / `get_footer()`) under a strictly scoped `.penalis-event-root` surface with clean URLs for the segment catalog (`/event/`), segment detail (`/event/<segmen>/`), and fragment registration page (`/event/<segmen>/<fragmen>/`), plus Open Graph metadata and fallback OG images.
+* **Zero-friction public registration.** Visitors register without creating an account, logging in, or verifying OTPs. Each registration atomically checks seat capacity and active phone duplicates inside a MySQL advisory lock and `SELECT ... FOR UPDATE` transaction, then redirects immediately to the participant's personal E-Ticket.
+* **Automatic registration windows (WIB) & Coming Soon (`TBA`).** Editions compute their real-time effective status (`Penalis_Event_Policy::effective_status()`) from optional WIB open/close timestamps and remaining capacity — transitioning automatically between **Segera Dibuka**, **Pendaftaran Dibuka**, **Kuota Penuh**, and **Pendaftaran Ditutup**. Planned editions without confirmed dates or venues can be published as **Coming Soon** with `TBA` metadata.
+* **Instant Digital QR E-Ticket (`/event/t/<token>/`).** Boarding-pass ticket layout displaying attendee name, Instagram handle, attendance category, compact Indonesian date (`Minggu, 27 Des 2026`), time, venue, QR Code, and ticket ID — while never exposing phone number, email, or personal notes. Includes high-DPI dynamic-height PNG download via Canvas 2D and copy-link controls.
+* **Personal Invitation Share Cards (QR-free).** Participants can generate and share Instagram Story (`9:16`) and Feed (`1:1`) invitation PNGs in three editorial themes (**Kertas**, **Senja**, **Malam**) or an event-specific custom Canva Story (`9:16`) template configured with live drag-and-drop placement in `wp-admin`.
+* **Community Support ("Dukung Penalis").** Optional QRIS voluntary donation card & accessible `<dialog>` modal (configurable independently for event pages and E-Tickets) paired with a global volunteer recruitment card on event detail pages.
+* **Venue QR Check-in Scanner (`/event/check-in/`).** Staff-only (`edit_others_posts`) two-column workspace with rear-camera QR scanning (`@zxing/browser`), 3.5-second scan debounce, Web Audio feedback chime, manual token/URL fallback, and live session scan history.
+* **Centralized `wp-admin` console (`Penalis Event`).** Manage **Segmen Event**, **Fragmen** (with quick status transitions, Ulasan & Dokumentasi links for past events, and custom invitation templates), participant search/filter, manual check-in, capacity-releasing cancellation, formula-safe UTF-8 CSV export, and a 2-column vertical sidebar **Pengaturan** screen (**Umum & Brand**, **Dukung Penalis**, **Registrasi & Fragmen**, **Keamanan & Data**).
+
+== Installation ==
+
+1. Upload the `penalis-event` plugin folder (including the compiled `build/` and `assets/` directories) to `wp-content/plugins/penalis-event/`, or install the release ZIP via **Plugins → Add New → Upload Plugin**.
+2. Activate **Penalis Event** in **Plugins**. Activation creates three custom InnoDB tables (`{prefix}penalis_event_series`, `{prefix}penalis_event_editions`, `{prefix}penalis_event_registrations`) and flushes rewrite rules without seeding sample data.
+3. Visit **Settings → Permalinks** and click **Save Changes** once if `/event/` returns a 404 on your server.
+4. Configure **Penalis Event → Pengaturan** (brand assets, QRIS/volunteer, privacy/terms links, defaults, and rate-limit/proxy settings), then create your first **Segmen Event** and **Fragmen**.
+
+Recommended site configuration:
+
+* Ensure full-page and CDN caches (such as WP Super Cache or Cloudflare) bypass `/event/t/*`, `/event/check-in/`, and `/wp-json/penalis-event/*` (the plugin also emits `DONOTCACHEPAGE` and `Cache-Control: no-store, private` headers automatically).
+* If WordPress sits behind Cloudflare or a reverse proxy without `real_ip` forwarding, configure **Trusted Proxy (IP / CIDR)** under **Penalis Event → Pengaturan → Keamanan & Data**.
+
+== Frequently Asked Questions ==
+
+= Do participants need a Penalis account to register for an event? =
+
+No. Event registration is intentionally zero-friction: visitors fill out the short form on `/event/<segmen>/<fragmen>/`, accept the privacy policy, and receive their QR E-Ticket immediately.
+
+= Does activating the plugin insert sample events? =
+
+No. Activation is completely clean and non-destructive — it only creates the three empty InnoDB tables and registers the `/event/*` rewrite rules. Administrators add real segments and fragments (including past events marked `Selesai` with Ulasan and Dokumentasi links) directly from `wp-admin`.
+
+= How are bearer ticket links protected? =
+
+Each ticket receives a 192-bit cryptographically random token (`bin2hex( random_bytes( 24 ) )`). Only its 64-character SHA-256 digest is stored in MySQL. Ticket pages send `noindex, nofollow, noarchive` and `Cache-Control: no-store, private` headers and never output phone numbers, email addresses, or private notes.
+
+= Can two people claim the last seat or check in the same ticket twice? =
+
+No. Registration acquires a per-edition MySQL advisory lock (`GET_LOCK`) and executes inside a transaction using `SELECT ... FOR UPDATE` on the edition row. Check-in uses a single atomic conditional `UPDATE ... WHERE ticket_token_hash = %s AND status = 'confirmed' AND checked_in_at IS NULL`.
+
+= What happens to event data when the plugin is uninstalled? =
+
+By default, uninstalling the plugin preserves all database tables and settings so participant histories are never lost accidentally. Data removal on uninstall is strictly opt-in under **Penalis Event → Pengaturan → Keamanan & Data**.
+
+== Changelog ==
+
+= 1.0.0 =
+* Initial production release of **Penalis Event**.
+* Feature: Add public `/event/`, `/event/<segmen>/`, `/event/<segmen>/<fragmen>/`, `/event/t/<token>/`, and `/event/check-in/` routes styled inside the active WordPress theme under `.penalis-event-root`, with Open Graph metadata and fallback OG image support.
+* Feature: Add zero-friction public registration with Indonesian phone/WhatsApp and Instagram normalization, honeypot protection, configurable per-IP rate limiting with anti-spoofing trusted proxy CIDR resolution, and atomic MySQL `GET_LOCK` + `FOR UPDATE` seat and duplicate enforcement.
+* Feature: Add real-time `effective_status()` computation supporting WIB (`Asia/Jakarta`) open/close registration schedules (`datetime-local`), automatic **Segera Dibuka** / **Kuota Penuh** / **Pendaftaran Ditutup** transitions, and **Coming Soon** with `TBA` date/venue metadata.
+* Feature: Add boarding-pass Digital QR E-Ticket with compact Indonesian date formatting (`Minggu, 27 Des 2026`), dynamic-height Canvas 2D PNG download, SHA-256 hashed bearer tokens, and strict no-PII rendering.
+* Feature: Add QR-free personal Invitation Share Card generator (Story `9:16` & Feed `1:1` in **Kertas**, **Senja**, **Malam** themes) plus per-edition custom Canva Story (`9:16`) templates with live drag-and-drop preview in `wp-admin`.
+* Feature: Add **Dukung Penalis** community support section combining optional QRIS voluntary donations (separately toggleable for event pages and E-Tickets, with responsive `<dialog>` modal) and global volunteer recruitment cards.
+* Feature: Add staff-only (`edit_others_posts`) browser camera QR Check-in Scanner (`/event/check-in/`) with `@zxing/browser`, 3.5-second debounce, Web Audio chime, manual token/URL input fallback, and live session scan history.
+* Feature: Add `wp-admin` management console for **Segmen Event**, **Fragmen** (including Ulasan & Dokumentasi links for finished editions), participant management, manual check-in, capacity-releasing cancellation, formula-safe UTF-8 CSV export, and a 2-column vertical sidebar **Pengaturan** screen (**Umum & Brand**, **Dukung Penalis**, **Registrasi & Fragmen**, **Keamanan & Data**).
+
+== Upgrade Notice ==
+
+= 1.0.0 =
+Initial production release of Penalis Event. Activation creates three empty InnoDB tables without sample data and flushes `/event/*` rewrite rules non-destructively.
