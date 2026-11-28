@@ -19,7 +19,7 @@ final class Penalis_Event_Repository {
 	 * ================================================================== */
 
 	/**
-	 * Fetch all event series ordered alphabetically.
+	 * Fetch all event series ordered by manual `sort_order`, then alphabetically.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -27,7 +27,7 @@ final class Penalis_Event_Repository {
 		global $wpdb;
 		$table = Penalis_Event_Schema::series_table();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY name ASC", ARRAY_A );
+		$rows = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY sort_order ASC, name ASC", ARRAY_A );
 		return is_array( $rows ) ? $rows : array();
 	}
 
@@ -67,17 +67,18 @@ final class Penalis_Event_Repository {
 	/**
 	 * Create or update an event segment (series).
 	 *
-	 * @param array<string,mixed> $data Segment fields (`id`, `name`, `slug`, `description`, `thumbnail_id`).
+	 * @param array<string,mixed> $data Segment fields (`id`, `name`, `slug`, `description`, `thumbnail_id`, `sort_order`).
 	 * @return int|WP_Error Saved segment ID or error.
 	 */
 	public static function save_series( array $data ) {
 		global $wpdb;
-		$table    = Penalis_Event_Schema::series_table();
-		$id       = isset( $data['id'] ) ? max( 0, (int) $data['id'] ) : 0;
-		$name     = trim( sanitize_text_field( (string) ( $data['name'] ?? '' ) ) );
-		$slug     = Penalis_Event_Policy::normalize_slug( '' !== trim( (string) ( $data['slug'] ?? '' ) ) ? (string) $data['slug'] : $name );
-		$desc     = trim( sanitize_textarea_field( (string) ( $data['description'] ?? '' ) ) );
-		$thumb_id = isset( $data['thumbnail_id'] ) ? max( 0, (int) $data['thumbnail_id'] ) : 0;
+		$table      = Penalis_Event_Schema::series_table();
+		$id         = isset( $data['id'] ) ? max( 0, (int) $data['id'] ) : 0;
+		$name       = trim( sanitize_text_field( (string) ( $data['name'] ?? '' ) ) );
+		$slug       = Penalis_Event_Policy::normalize_slug( '' !== trim( (string) ( $data['slug'] ?? '' ) ) ? (string) $data['slug'] : $name );
+		$desc       = trim( sanitize_textarea_field( (string) ( $data['description'] ?? '' ) ) );
+		$thumb_id   = isset( $data['thumbnail_id'] ) ? max( 0, (int) $data['thumbnail_id'] ) : 0;
+		$sort_order = isset( $data['sort_order'] ) ? max( -9999, min( 9999, (int) $data['sort_order'] ) ) : 0;
 		if ( $thumb_id > 0 && ( ! function_exists( 'wp_attachment_is_image' ) || ! wp_attachment_is_image( $thumb_id ) ) ) {
 			$thumb_id = 0;
 		}
@@ -101,10 +102,11 @@ final class Penalis_Event_Repository {
 					'slug'         => $slug,
 					'description'  => $desc,
 					'thumbnail_id' => $thumb_id,
+					'sort_order'   => $sort_order,
 					'updated_at'   => $now,
 				),
 				array( 'id' => $id ),
-				array( '%s', '%s', '%s', '%d', '%s' ),
+				array( '%s', '%s', '%s', '%d', '%d', '%s' ),
 				array( '%d' )
 			);
 			return false === $updated ? new WP_Error( 'db_error', 'Gagal memperbarui segmen event.' ) : $id;
@@ -118,10 +120,11 @@ final class Penalis_Event_Repository {
 				'slug'         => $slug,
 				'description'  => $desc,
 				'thumbnail_id' => $thumb_id,
+				'sort_order'   => $sort_order,
 				'created_at'   => $now,
 				'updated_at'   => $now,
 			),
-			array( '%s', '%s', '%s', '%d', '%s', '%s' )
+			array( '%s', '%s', '%s', '%d', '%d', '%s', '%s' )
 		);
 
 		return false === $inserted ? new WP_Error( 'db_error', 'Gagal membuat segmen event baru.' ) : (int) $wpdb->insert_id;
@@ -443,7 +446,7 @@ final class Penalis_Event_Repository {
 			return new WP_Error( 'validation_error', 'Masukkan nama lengkap kamu (2–120 karakter).', array( 'status' => 422, 'field' => 'name' ) );
 		}
 		if ( ! Penalis_Event_Policy::is_valid_instagram( $norm_ig ) ) {
-			return new WP_Error( 'validation_error', 'Masukkan username Instagram yang valid (contoh: @penalis).', array( 'status' => 422, 'field' => 'instagram' ) );
+			return new WP_Error( 'validation_error', 'Masukkan username Instagram yang valid (contoh: @username).', array( 'status' => 422, 'field' => 'instagram' ) );
 		}
 		if ( ! Penalis_Event_Policy::is_valid_phone( $norm_phone ) ) {
 			return new WP_Error( 'validation_error', 'Masukkan nomor HP/WhatsApp Indonesia yang valid (contoh: 08123456789).', array( 'status' => 422, 'field' => 'phone' ) );

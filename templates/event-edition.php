@@ -138,7 +138,7 @@ get_header();
 								<p><?php echo nl2br( esc_html( $seg_desc ) ); ?></p>
 							</div>
 						<?php else : ?>
-							<p class="pe-muted">Agenda luring Komunitas Penalis. Detail susunan acara akan diumumkan melalui akun resmi Instagram @penalis.</p>
+							<p class="pe-muted">Agenda luring Komunitas Penalis. Detail susunan acara akan diumumkan melalui akun resmi <?php echo Penalis_Event_Frontend::instagram_link_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>.</p>
 						<?php endif; ?>
 					</section>
 

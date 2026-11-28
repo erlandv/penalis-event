@@ -41,7 +41,7 @@ get_header();
 			<?php if ( empty( $editions ) ) : ?>
 				<div class="pe-empty-card">
 					<p class="pe-empty-card__title">Belum ada Fragmen yang dipublikasikan untuk segmen ini.</p>
-					<p class="pe-muted">Pantau terus pengumuman jadwal terbaru di Instagram @penalis atau cek segmen acara lainnya.</p>
+					<p class="pe-muted">Pantau terus pengumuman jadwal terbaru di <?php echo Penalis_Event_Frontend::instagram_link_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> atau cek segmen acara lainnya.</p>
 					<a class="pe-btn pe-btn--secondary" href="<?php echo esc_url( Penalis_Event_Frontend::events_home_url() ); ?>">Lihat Segmen Lainnya</a>
 				</div>
 			<?php else : ?>

@@ -522,4 +522,23 @@ final class Penalis_Event_Frontend {
 	public static function checkin_url() {
 		return home_url( '/event/check-in/' );
 	}
+
+	/**
+	 * Render an escaped inline "Instagram Penalis" anchor (or plain text if URL is cleared).
+	 *
+	 * @return string Escaped HTML snippet.
+	 */
+	public static function instagram_link_html() {
+		$settings = Penalis_Event_Schema::settings();
+		$url      = trim( (string) ( $settings['instagram_url'] ?? '' ) );
+
+		if ( '' === $url ) {
+			return 'Instagram Penalis';
+		}
+
+		return sprintf(
+			'<a class="pe-inline-link" href="%s" target="_blank" rel="noopener noreferrer">Instagram Penalis</a>',
+			esc_url( $url )
+		);
+	}
 }

@@ -888,6 +888,12 @@ final class Penalis_Event_Admin {
 						</div>
 
 						<div class="pe-admin-field">
+							<label for="pe-s-order">Urutan Tampil</label>
+							<input id="pe-s-order" name="sort_order" type="number" min="-9999" max="9999" step="1" class="small-text" value="<?php echo esc_attr( (string) (int) ( $editing['sort_order'] ?? 0 ) ); ?>">
+							<p class="description">Angka lebih kecil tampil lebih awal di <code>/event/</code> (mis. <code>1</code>, <code>2</code>, <code>3</code>). Jika sama, diurutkan sesuai abjad.</p>
+						</div>
+
+						<div class="pe-admin-field">
 							<label>Thumbnail Segmen (Opsional)</label>
 							<input type="hidden" id="pe-series-thumb-id" name="thumbnail_id" value="<?php echo esc_attr( (string) $edit_thumb_id ); ?>">
 							<div class="pe-series-thumb-preview" id="pe-series-thumb-preview" <?php echo '' === $edit_thumb_url ? 'hidden' : ''; ?>>
@@ -918,14 +924,15 @@ final class Penalis_Event_Admin {
 						<thead>
 							<tr>
 								<th>Nama Segmen</th>
-								<th style="width: 24%;">Slug</th>
-								<th style="width: 14%;">Fragmen</th>
-								<th style="width: 24%;">Tindakan</th>
+								<th style="width: 11%;">Urutan</th>
+								<th style="width: 22%;">Slug</th>
+								<th style="width: 12%;">Fragmen</th>
+								<th style="width: 22%;">Tindakan</th>
 							</tr>
 						</thead>
 						<tbody>
 							<?php if ( empty( $series_list ) ) : ?>
-								<tr><td colspan="4">Belum ada segmen event. Tambahkan segmen pertama di sebelah kiri.</td></tr>
+								<tr><td colspan="5">Belum ada segmen event. Tambahkan segmen pertama di sebelah kiri.</td></tr>
 							<?php else : ?>
 								<?php foreach ( $series_list as $series ) : ?>
 									<?php
@@ -948,6 +955,7 @@ final class Penalis_Event_Admin {
 												</div>
 											</div>
 										</td>
+										<td><code><?php echo esc_html( (string) (int) ( $series['sort_order'] ?? 0 ) ); ?></code></td>
 										<td><code><?php echo esc_html( (string) $series['slug'] ); ?></code></td>
 										<td><?php echo esc_html( (string) ( $counts[ (int) $series['id'] ] ?? 0 ) ); ?></td>
 										<td>
@@ -1227,6 +1235,13 @@ final class Penalis_Event_Admin {
 					<td>
 						<textarea id="pe-set-home-desc" name="home_description" rows="3" class="large-text" placeholder="Teks pengantar singkat di bawah judul Event Penalis..."><?php echo esc_textarea( (string) $settings['home_description'] ); ?></textarea>
 						<p class="description">Tampil di bawah judul halaman <code>/event/</code> sekaligus digunakan sebagai meta deskripsi saat tautan dibagikan.</p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="pe-set-instagram-url">Tautan Instagram Penalis</label></th>
+					<td>
+						<input id="pe-set-instagram-url" name="instagram_url" type="url" class="regular-text" value="<?php echo esc_attr( (string) $settings['instagram_url'] ); ?>" placeholder="https://www.instagram.com/penaliscom">
+						<p class="description">Digunakan pada tautan <em>Instagram Penalis</em> di halaman acara dan status kosong. Kosongkan jika ingin menampilkan teks biasa tanpa tautan.</p>
 					</td>
 				</tr>
 				<tr>
@@ -1601,6 +1616,7 @@ final class Penalis_Event_Admin {
 				'slug'         => isset( $_POST['slug'] ) ? wp_unslash( $_POST['slug'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'description'  => isset( $_POST['description'] ) ? wp_unslash( $_POST['description'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 				'thumbnail_id' => isset( $_POST['thumbnail_id'] ) ? absint( $_POST['thumbnail_id'] ) : 0,
+				'sort_order'   => isset( $_POST['sort_order'] ) ? (int) wp_unslash( $_POST['sort_order'] ) : 0,
 			)
 		);
 
@@ -1846,6 +1862,10 @@ final class Penalis_Event_Admin {
 			case 'general':
 				$settings['home_heading']        = isset( $_POST['home_heading'] ) ? sanitize_text_field( wp_unslash( $_POST['home_heading'] ) ) : $defaults['home_heading'];
 				$settings['home_description']    = isset( $_POST['home_description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['home_description'] ) ) : '';
+				$settings['instagram_url']       = Penalis_Event_Policy::sanitize_link_path_or_url(
+					isset( $_POST['instagram_url'] ) ? esc_url_raw( trim( (string) wp_unslash( $_POST['instagram_url'] ) ) ) : '',
+					''
+				);
 				$settings['default_og_image_id'] = isset( $_POST['default_og_image_id'] ) ? absint( $_POST['default_og_image_id'] ) : 0;
 				$settings['brand_logo_id']       = isset( $_POST['brand_logo_id'] ) ? absint( $_POST['brand_logo_id'] ) : 0;
 				$settings['brand_icon_id']       = isset( $_POST['brand_icon_id'] ) ? absint( $_POST['brand_icon_id'] ) : 0;

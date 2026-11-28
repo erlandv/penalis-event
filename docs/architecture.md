@@ -62,9 +62,9 @@ penalis-event/
 
 ---
 
-## 2. Database Schema (Schema v5, InnoDB)
+## 2. Database Schema (Schema v6, InnoDB)
 
-Managed by `Penalis_Event_Schema::install_tables()` via `dbDelta()`, tracked in option `penalis_event_schema_version` (`'5'`).
+Managed by `Penalis_Event_Schema::install_tables()` via `dbDelta()`, tracked in option `penalis_event_schema_version` (`'6'`).
 
 ### `{prefix}penalis_event_series` (Segmen Event)
 
@@ -75,6 +75,7 @@ Managed by `Penalis_Event_Schema::install_tables()` via `dbDelta()`, tracked in 
 | `slug` | `varchar(160)` UNIQUE | URL segment `/event/<slug>/` |
 | `description` | `text NULL` | Segment description |
 | `thumbnail_id` | `bigint unsigned` | Optional Media Library attachment ID (`0` if unset) |
+| `sort_order` | `int` INDEX | Manual display order on `/event/` (ascending, ties broken by `name ASC`, default `0`) |
 | `created_at`, `updated_at` | `datetime` | UTC timestamps |
 
 ### `{prefix}penalis_event_editions` (Fragmen)

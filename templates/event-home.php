@@ -41,7 +41,7 @@ get_header();
 			<?php if ( empty( $segments ) ) : ?>
 				<div class="pe-empty-card">
 					<p class="pe-empty-card__title">Belum ada segmen acara yang dipublikasikan.</p>
-					<p class="pe-muted">Pantau terus pengumuman agenda terbaru di Instagram @penalis atau kembali ke halaman ini dalam waktu dekat.</p>
+					<p class="pe-muted">Pantau terus pengumuman agenda terbaru di <?php echo Penalis_Event_Frontend::instagram_link_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> atau kembali ke halaman ini dalam waktu dekat.</p>
 				</div>
 			<?php else : ?>
 				<div class="pe-grid pe-segment-grid">
