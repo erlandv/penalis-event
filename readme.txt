@@ -3,7 +3,7 @@ Contributors: penalis
 Tags: events, registration, tickets, qr-code, check-in, community
 Requires at least: 6.0
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -60,6 +60,12 @@ By default, uninstalling the plugin preserves all database tables and settings s
 
 == Changelog ==
 
+= 1.1.0 =
+* Feature: Add configurable `sort_order` ordering for **Segmen Event** (`SCHEMA_VERSION` 6, with `sort_order` column and index on `{prefix}penalis_event_series`) editable in `wp-admin` and applied across public `/event/` listings.
+* Feature: Add configurable Instagram URL (`instagram_url`) under **Penalis Event → Pengaturan → Umum & Brand** and render the community Instagram link consistently across `/event/`, `/event/<segmen>/`, and `/event/<segmen>/<fragmen>/`.
+* Fix: Refine Indonesian registration form labels, slot terminology, consent copy, and client-side validation messages on `/event/<segmen>/<fragmen>/`.
+* Maintenance: Upgrade `@zxing/browser` to `0.2.1`, TypeScript to `7.0.2`, and Vite to `8.4.0`.
+
 = 1.0.0 =
 * Initial production release of **Penalis Event**.
 * Feature: Add public `/event/`, `/event/<segmen>/`, `/event/<segmen>/<fragmen>/`, `/event/t/<token>/`, and `/event/check-in/` routes styled inside the active WordPress theme under `.penalis-event-root`, with Open Graph metadata and fallback OG image support.
@@ -70,8 +76,3 @@ By default, uninstalling the plugin preserves all database tables and settings s
 * Feature: Add **Dukung Penalis** community support section combining optional QRIS voluntary donations (separately toggleable for event pages and E-Tickets, with responsive `<dialog>` modal) and global volunteer recruitment cards.
 * Feature: Add staff-only (`edit_others_posts`) browser camera QR Check-in Scanner (`/event/check-in/`) with `@zxing/browser`, 3.5-second debounce, Web Audio chime, manual token/URL input fallback, and live session scan history.
 * Feature: Add `wp-admin` management console for **Segmen Event**, **Fragmen** (including Ulasan & Dokumentasi links for finished editions), participant management, manual check-in, capacity-releasing cancellation, formula-safe UTF-8 CSV export, and a 2-column vertical sidebar **Pengaturan** screen (**Umum & Brand**, **Dukung Penalis**, **Registrasi & Fragmen**, **Keamanan & Data**).
-
-== Upgrade Notice ==
-
-= 1.0.0 =
-Initial production release of Penalis Event. Activation creates three empty InnoDB tables without sample data and flushes `/event/*` rewrite rules non-destructively.
