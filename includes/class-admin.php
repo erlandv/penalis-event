@@ -1392,7 +1392,7 @@ final class Penalis_Event_Admin {
 				<tr>
 					<th scope="row"><label for="pe-set-don-head">Judul Blok Donasi</label></th>
 					<td>
-						<input id="pe-set-don-head" name="donation_heading" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['donation_heading'] ); ?>" placeholder="Dukung Sesuka Hati">
+						<input id="pe-set-don-head" name="donation_heading" type="text" class="regular-text" value="<?php echo esc_attr( (string) $settings['donation_heading'] ); ?>" placeholder="Donasi Sesuka Hati">
 					</td>
 				</tr>
 				<tr>
