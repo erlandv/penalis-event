@@ -1465,9 +1465,19 @@ final class Penalis_Event_Admin {
 		$prefix_preview = Penalis_Event_Policy::format_ticket_code( 'Hari Raya Tulisan', 'fragmen-2', 1, (string) $settings['ticket_code_prefix'] );
 		?>
 		<div class="pe-settings__panel">
-			<h3>Persetujuan Legal Formulir Pendaftaran</h3>
-			<p class="description">Tautan yang tampil pada checkbox persetujuan sebelum peserta mengirimkan formulir registrasi.</p>
+			<h3>Formulir Pendaftaran</h3>
+			<p class="description">Atur kolom opsional dan tautan persetujuan legal yang tampil pada formulir registrasi peserta.</p>
 			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row">Kolom Email</th>
+					<td>
+						<label>
+							<input type="checkbox" name="show_email_field" value="1" <?php checked( ! empty( $settings['show_email_field'] ) ); ?>>
+							Tampilkan kolom <strong>Email (Opsional)</strong> di formulir registrasi
+						</label>
+						<p class="description">Jika dinonaktifkan, kolom email tidak ditampilkan di form registrasi publik. Data email peserta sebelumnya tetap tersimpan di daftar peserta dan ekspor CSV.</p>
+					</td>
+				</tr>
 				<tr>
 					<th scope="row"><label for="pe-set-privacy">Tautan Kebijakan Privasi</label></th>
 					<td>
@@ -1887,6 +1897,7 @@ final class Penalis_Event_Admin {
 				break;
 
 			case 'registration':
+				$settings['show_email_field']   = ! empty( $_POST['show_email_field'] );
 				$settings['privacy_url']        = Penalis_Event_Policy::sanitize_link_path_or_url(
 					isset( $_POST['privacy_url'] ) ? sanitize_text_field( wp_unslash( $_POST['privacy_url'] ) ) : '',
 					$defaults['privacy_url']

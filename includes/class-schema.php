@@ -213,6 +213,7 @@ final class Penalis_Event_Schema {
 			'volunteer_button_label'  => 'Join Volunteer',
 			'volunteer_url'           => '',
 			// 3. Registrasi & Fragmen
+			'show_email_field'        => true,
 			'privacy_url'             => '/kebijakan-privasi/',
 			'terms_url'               => '',
 			'default_capacity'        => 50,
@@ -260,6 +261,7 @@ final class Penalis_Event_Schema {
 		$merged['volunteer_description']   = trim( (string) $merged['volunteer_description'] );
 		$merged['volunteer_button_label']  = '' !== trim( (string) $merged['volunteer_button_label'] ) ? trim( (string) $merged['volunteer_button_label'] ) : $defaults['volunteer_button_label'];
 		$merged['volunteer_url']           = trim( (string) $merged['volunteer_url'] );
+		$merged['show_email_field']        = array_key_exists( 'show_email_field', $stored ) ? ! empty( $stored['show_email_field'] ) : true;
 		$merged['privacy_url']             = Penalis_Event_Policy::sanitize_link_path_or_url( (string) $merged['privacy_url'], $defaults['privacy_url'] );
 		$merged['terms_url']               = Penalis_Event_Policy::sanitize_link_path_or_url( (string) $merged['terms_url'], '' );
 		$merged['default_capacity']        = max( 1, min( 5000, (int) $merged['default_capacity'] ) );

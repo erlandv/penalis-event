@@ -428,13 +428,16 @@ final class Penalis_Event_Repository {
 	public static function register_participant( $edition_id, array $input ) {
 		global $wpdb;
 
+		$settings   = Penalis_Event_Schema::settings();
 		$edition_id = max( 0, (int) $edition_id );
 		$name       = trim( sanitize_text_field( (string) ( $input['name'] ?? '' ) ) );
 		$raw_ig     = trim( sanitize_text_field( (string) ( $input['instagram'] ?? '' ) ) );
 		$norm_ig    = Penalis_Event_Policy::normalize_instagram( $raw_ig );
 		$raw_phone  = trim( sanitize_text_field( (string) ( $input['phone'] ?? '' ) ) );
 		$norm_phone = Penalis_Event_Policy::normalize_phone( $raw_phone );
-		$email      = trim( sanitize_email( (string) ( $input['email'] ?? '' ) ) );
+		$show_email = ! empty( $settings['show_email_field'] );
+		$raw_email  = $show_email ? trim( (string) ( $input['email'] ?? '' ) ) : '';
+		$email      = '' !== $raw_email ? trim( sanitize_email( $raw_email ) ) : '';
 		$category   = trim( sanitize_text_field( (string) ( $input['attendance_category'] ?? '' ) ) );
 		$notes      = trim( sanitize_textarea_field( (string) ( $input['notes'] ?? '' ) ) );
 		$consent    = ! empty( $input['privacy_consent'] );
@@ -451,12 +454,11 @@ final class Penalis_Event_Repository {
 		if ( ! Penalis_Event_Policy::is_valid_phone( $norm_phone ) ) {
 			return new WP_Error( 'validation_error', 'Masukkan nomor HP/WhatsApp Indonesia yang valid (contoh: 08123456789).', array( 'status' => 422, 'field' => 'phone' ) );
 		}
-		if ( '' !== (string) ( $input['email'] ?? '' ) && ! is_email( $email ) ) {
+		if ( '' !== $raw_email && ! is_email( $email ) ) {
 			return new WP_Error( 'validation_error', 'Format alamat email tidak valid.', array( 'status' => 422, 'field' => 'email' ) );
 		}
 		if ( ! $consent ) {
-			$settings = Penalis_Event_Schema::settings();
-			$msg      = '' !== (string) ( $settings['terms_url'] ?? '' )
+			$msg = '' !== (string) ( $settings['terms_url'] ?? '' )
 				? 'Kamu harus menyetujui Ketentuan Layanan dan Kebijakan Privasi sebelum mendaftar.'
 				: 'Kamu harus menyetujui Kebijakan Privasi sebelum mendaftar.';
 			return new WP_Error( 'validation_error', $msg, array( 'status' => 422, 'field' => 'privacy_consent' ) );

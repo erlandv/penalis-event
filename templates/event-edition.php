@@ -221,11 +221,13 @@ get_header();
 									<p class="pe-field-error" id="pe-error-attendance_category" hidden></p>
 								</div>
 
-								<div class="pe-field">
-									<label for="pe-email">Email <span class="pe-opt">(Opsional)</span></label>
-									<input id="pe-email" name="email" type="email" autocomplete="email" maxlength="160" placeholder="nama@email.com">
-									<p class="pe-field-error" id="pe-error-email" hidden></p>
-								</div>
+								<?php if ( ! empty( $settings['show_email_field'] ) ) : ?>
+									<div class="pe-field">
+										<label for="pe-email">Email <span class="pe-opt">(Opsional)</span></label>
+										<input id="pe-email" name="email" type="email" autocomplete="email" maxlength="160" placeholder="nama@email.com">
+										<p class="pe-field-error" id="pe-error-email" hidden></p>
+									</div>
+								<?php endif; ?>
 
 								<div class="pe-field">
 									<label for="pe-notes">Catatan Tambahan <span class="pe-opt">(Opsional)</span></label>
