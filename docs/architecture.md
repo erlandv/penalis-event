@@ -16,7 +16,7 @@ penalis-event/
 ├── assets/
 │   ├── css/
 │   │   ├── admin.css                  wp-admin console & 2-column vertical sidebar Settings styles
-│   │   └── frontend.css               Strictly scoped public styles (.penalis-event-root)
+│   │   └── frontend.css               Strictly scoped public styles (.penalis-event-root + dark-mode overrides)
 │   ├── images/
 │   │   ├── icon.png                   Default Share Card watermark icon
 │   │   ├── logo.png                   Default E-Ticket & Share Card brand logo
@@ -157,7 +157,7 @@ Because `status` in MySQL stays `open`, no WP-Cron job is needed and seat cancel
 4. `^event/([^/]+)/([^/]+)/?$` → `templates/event-edition.php` (enqueues `assets/js/event-register.js`)
 5. `^event/([^/]+)/?$` → `templates/event-series.php`
 
-All routes share `assets/css/frontend.css`, scoped under `.penalis-event-root`, and render inside the active WordPress theme via `get_header()` / `get_footer()`.
+All routes share `assets/css/frontend.css`, scoped under `.penalis-event-root` (including `html[data-theme="dark"]` dark-mode token and component overrides that preserve `#ffffff` quiet zones on `.pe-qris-frame` and `.pe-ticket-qr-frame` so QR codes remain scannable), and render inside the active WordPress theme via `get_header()` / `get_footer()`.
 
 Open Graph metadata (`og:title`, `og:description`, `og:url`, `og:image`, `twitter:card`) is emitted for public indexable routes using thumbnail fallbacks (`edition thumbnail` → `series thumbnail` → `default_og_image_id`).
 

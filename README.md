@@ -20,7 +20,9 @@ Vite — with no external SaaS backend and no React runtime overhead.
   scoped `.penalis-event-root` container across `/event/` (segment catalog),
   `/event/<segmen>/` (segment detail & fragment grid), and
   `/event/<segmen>/<fragmen>/` (fragment detail, live quota bar, and
-  registration form), with Open Graph tags and fallback OG images.
+  registration form), with dual Light/Dark mode support
+  (`html[data-theme="dark"]`, preserving white quiet zones on QR tickets and
+  QRIS frames), Open Graph tags, and fallback OG images.
 - **Zero-Friction Public Registration** — Visitors register without creating an
   account, logging in, or verifying OTPs. Validates Indonesian phone/WhatsApp
   numbers (`+62`/`08` normalization), Instagram handles, attendance categories
