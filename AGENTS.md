@@ -14,7 +14,7 @@ Penalis (*Penalis Komunitas Seni*) periodically hosts free offline literary gath
 
 Core UX invariants (do not break these):
 - **Zero-friction registration:** No account, no login, no OTP, no required email. A visitor fills Name, Instagram, Indonesian Phone/WhatsApp, Attendance Category (*Hadir Sebagai*), optional Email/Notes, and Privacy Policy (plus optional Terms of Service) consent, and immediately receives their digital QR ticket.
-- **Native site look:** Public `/event/...` pages render inside the main WordPress theme via `get_header()` / `get_footer()`, styled under `.penalis-event-root` (matching `penalis.com`'s 1280px `--penalis-surface` container and `#7c3aed` / `#0f766e` tokens) so CSS never bleeds into the theme.
+- **Native site look:** Public `/event/...` pages render inside the main WordPress theme via `get_header()` / `get_footer()`, styled under `.penalis-event-root` (matching `penalis.com`'s 1280px `--penalis-surface` container and `#7c3aed` / `#0f766e` tokens, plus `html[data-theme="dark"]` dual Light/Dark mode tokens that explicitly preserve `#ffffff` quiet zones on `.pe-qris-frame` and `.pe-ticket-qr-frame`) so CSS never bleeds into the theme.
 - **Lightweight frontend:** Server-rendered PHP templates + vanilla TypeScript bundles built with Vite (`src/ticket.ts` and `src/checkin.ts`). Do **not** pull in React unless a future feature genuinely demands it.
 - **Clean activation:** Activating the plugin creates empty tables and flushes rewrite rules — never auto-seed sample data.
 
@@ -33,7 +33,7 @@ Core UX invariants (do not break these):
 - `includes/class-frontend.php` — Rewrite rules, query vars, template router, OG/noindex meta tags, `DONOTCACHEPAGE` + `nocache_headers()`, and Vite `build/manifest.json` loader.
 - `includes/class-admin.php` — `wp-admin` **Penalis Event** console (`Semua Event`, `Segmen Event`, `Scanner Check-in`, and 2-column vertical sidebar **Pengaturan** across 4 tabs: `Umum & Brand`, `Dukung Penalis`, `Registrasi & Fragmen`, `Keamanan & Data`).
 - `templates/` — `event-home.php`, `event-series.php`, `event-edition.php`, `event-ticket.php`, `event-checkin.php`, and `partials/` (`support-section.php`, `donation-modal.php`, `qris-dialog.php`).
-- `assets/` — Scoped `css/frontend.css`, `css/admin.css`, `js/event-register.js`, `js/admin.js`, and default `images/` (`qris-penalis.webp`, `logo.png`, `icon.png`).
+- `assets/` — Scoped `css/frontend.css` (with `html[data-theme="dark"]` dark-mode overrides and white QR/QRIS quiet zones), `css/admin.css`, `js/event-register.js`, `js/admin.js`, and default `images/` (`qris-penalis.webp`, `logo.png`, `icon.png`).
 - `src/` — Vite TypeScript entrypoints and modules:
   - `src/ticket.ts` (`qrcode` + dynamic-height Canvas 2D PNG E-Ticket renderer + copy-link + Share Card modal trigger)
   - `src/share-card.ts` & `src/share-card-modal.ts` (QR-free invitation Share Card generator for Story `9:16` / Feed `1:1` + custom Canva Story `9:16` template rendering)
