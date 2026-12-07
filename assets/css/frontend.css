@@ -13,11 +13,14 @@
 	--penalis-surface-alt: #fbfaf8;
 	--penalis-accent: #7c3aed;
 	--penalis-accent-strong: #5b21b6;
+	--penalis-accent-hover: #5b21b6;
 	--penalis-accent-soft: #f1e9ff;
+	--penalis-accent-soft-hover: #e6d9ff;
 	--penalis-accent-border: #ddc9ff;
 	--penalis-accent-ring: 0 0 0 3px rgba(124, 58, 237, 0.15);
 	--penalis-senator-accent: #0f766e;
 	--penalis-senator-strong: #115e59;
+	--penalis-senator-hover: #115e59;
 	--penalis-senator-soft: #ccfbf1;
 	--penalis-senator-border: #99f6e4;
 	--penalis-senator-ring: 0 0 0 3px rgba(15, 118, 110, 0.16);
@@ -928,8 +931,8 @@
 }
 
 .penalis-event-root .pe-btn--primary:hover:not(:disabled) {
-	background: var(--penalis-accent-strong);
-	border-color: var(--penalis-accent-strong);
+	background: var(--penalis-accent-hover);
+	border-color: var(--penalis-accent-hover);
 	color: #ffffff;
 }
 
@@ -940,8 +943,8 @@
 }
 
 .penalis-event-root .pe-btn--senator:hover:not(:disabled) {
-	background: var(--penalis-senator-strong);
-	border-color: var(--penalis-senator-strong);
+	background: var(--penalis-senator-hover);
+	border-color: var(--penalis-senator-hover);
 	color: #ffffff;
 }
 
@@ -964,7 +967,7 @@
 }
 
 .penalis-event-root .pe-btn--accent-soft:hover:not(:disabled) {
-	background: #e6d9ff;
+	background: var(--penalis-accent-soft-hover);
 	border-color: var(--penalis-accent);
 	color: var(--penalis-accent-strong);
 }
@@ -2138,8 +2141,8 @@
 }
 
 .penalis-event-root button.pe-share-card-modal__btn--primary:hover:not(:disabled) {
-	background: var(--penalis-accent-strong);
-	border-color: var(--penalis-accent-strong);
+	background: var(--penalis-accent-hover);
+	border-color: var(--penalis-accent-hover);
 }
 
 .penalis-event-root button.pe-share-card-modal__btn--ghost {
@@ -2154,9 +2157,9 @@
 }
 
 .penalis-event-root button.pe-share-card-modal__btn.is-copied {
-	background: #ecfdf5;
-	border-color: #a7f3d0;
-	color: #065f46;
+	background: var(--penalis-success-soft);
+	border-color: var(--penalis-success-border);
+	color: var(--penalis-success);
 }
 
 .penalis-event-root button.pe-share-card-modal__close:focus-visible,
@@ -2567,4 +2570,126 @@
 	.penalis-event-root .pe-info-grid {
 		grid-template-columns: 1fr;
 	}
+}
+
+/* ==========================================================================
+   Dark mode (Penalis Theme via html[data-theme="dark"])
+   Aligned with Penalis Theme & Penalis Platform canvas/surface scale.
+   QR Code and QRIS containers deliberately preserve a #ffffff quiet zone so
+   venue scanners and e-wallet apps always read them reliably.
+   ========================================================================== */
+html[data-theme="dark"] .penalis-event-root {
+	color-scheme: dark;
+	--penalis-bg: #121316;
+	--penalis-surface: #1a1c21;
+	--penalis-surface-alt: #23262e;
+	--penalis-accent: #8b5cf6;
+	--penalis-accent-strong: #c4b5fd;
+	--penalis-accent-hover: #7c3aed;
+	--penalis-accent-soft: rgba(139, 92, 246, 0.18);
+	--penalis-accent-soft-hover: rgba(139, 92, 246, 0.28);
+	--penalis-accent-border: rgba(167, 139, 250, 0.34);
+	--penalis-accent-ring: 0 0 0 3px rgba(159, 103, 255, 0.28);
+	--penalis-senator-accent: #0d9488;
+	--penalis-senator-strong: #5eead4;
+	--penalis-senator-hover: #0f766e;
+	--penalis-senator-soft: rgba(20, 184, 166, 0.16);
+	--penalis-senator-border: rgba(94, 234, 212, 0.34);
+	--penalis-senator-ring: 0 0 0 3px rgba(45, 212, 191, 0.25);
+	--penalis-border: rgba(255, 255, 255, 0.09);
+	--penalis-border-hover: rgba(255, 255, 255, 0.22);
+	--penalis-text: #e2e5ea;
+	--penalis-muted: #9ca3af;
+	--penalis-fill: #23262e;
+	--penalis-fill-hover: #2b2f3a;
+	--penalis-fill-strong: #323744;
+	--penalis-success: #4ade80;
+	--penalis-success-soft: rgba(34, 197, 94, 0.15);
+	--penalis-success-border: rgba(74, 222, 128, 0.35);
+	--penalis-warning: #fbbf24;
+	--penalis-warning-soft: rgba(245, 158, 11, 0.16);
+	--penalis-warning-border: rgba(251, 191, 36, 0.36);
+	--penalis-danger: #f87171;
+	--penalis-danger-soft: rgba(239, 68, 68, 0.16);
+	--penalis-danger-border: rgba(248, 113, 113, 0.38);
+	--penalis-info: #c7d2fe;
+	--penalis-info-soft: rgba(99, 102, 241, 0.16);
+	--penalis-info-border: rgba(129, 140, 248, 0.36);
+	--penalis-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+	--penalis-shadow-hover: 0 10px 26px rgba(0, 0, 0, 0.46);
+	--penalis-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-segment-card__placeholder,
+html[data-theme="dark"] .penalis-event-root .pe-ticket-card__header {
+	background: linear-gradient(125deg, rgba(139, 92, 246, 0.28) 0%, rgba(99, 102, 241, 0.2) 52%, rgba(239, 185, 63, 0.2) 100%);
+	border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-donation-card {
+	background: linear-gradient(135deg, #1a1c21 0%, rgba(139, 92, 246, 0.16) 100%);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-dialog::backdrop {
+	background: rgba(0, 0, 0, 0.72);
+}
+
+/* Keep QRIS and E-Ticket QR code backgrounds strictly white for reliable scanning. */
+html[data-theme="dark"] .penalis-event-root .pe-qris-frame,
+html[data-theme="dark"] .penalis-event-root .pe-ticket-qr-frame {
+	background: #ffffff;
+	border-color: rgba(255, 255, 255, 0.18);
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-ticket-card {
+	border: 1px solid rgba(255, 255, 255, 0.09);
+	box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-ticket-status {
+	background: rgba(18, 19, 22, 0.84);
+	border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-ticket-status--confirmed {
+	border-color: rgba(74, 222, 128, 0.4);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-ticket-status--checked_in {
+	border-color: rgba(94, 234, 212, 0.4);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-ticket-status--cancelled {
+	border-color: rgba(248, 113, 113, 0.4);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-ticket-tear::before {
+	box-shadow: inset -2px 0 4px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-ticket-tear::after {
+	box-shadow: inset 2px 0 4px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-ticket-tear__line {
+	border-top-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-ticket-label,
+html[data-theme="dark"] .penalis-event-root .pe-ticket-scan-hint,
+html[data-theme="dark"] .penalis-event-root .pe-ticket-id-box__label {
+	color: #9ca3af;
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-share-modal {
+	background: rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-share-card-modal__loading {
+	background: rgba(18, 19, 22, 0.72);
+}
+
+html[data-theme="dark"] .penalis-event-root .pe-share-card-modal__swatch {
+	border-color: rgba(255, 255, 255, 0.28);
 }
