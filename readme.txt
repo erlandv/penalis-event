@@ -3,7 +3,7 @@ Contributors: penalis
 Tags: events, registration, tickets, qr-code, check-in, community
 Requires at least: 6.0
 Requires PHP: 8.2
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,11 @@ No. Registration acquires a per-edition MySQL advisory lock (`GET_LOCK`) and exe
 By default, uninstalling the plugin preserves all database tables and settings so participant histories are never lost accidentally. Data removal on uninstall is strictly opt-in under **Penalis Event → Pengaturan → Keamanan & Data**.
 
 == Changelog ==
+
+= 1.2.0 =
+* Feature: Add dual Light/Dark mode support across public `/event/*` pages (`html[data-theme="dark"] .penalis-event-root`), preserving white `#ffffff` quiet zones on QR E-Ticket and QRIS frames so codes remain scannable.
+* Feature: Add configurable optional email field toggle for public event registration forms under **Penalis Event → Pengaturan**.
+* Fix: Clarify donation heading and dialog lead copy in the QRIS donation modal.
 
 = 1.1.0 =
 * Feature: Add configurable `sort_order` ordering for **Segmen Event** (`SCHEMA_VERSION` 6, with `sort_order` column and index on `{prefix}penalis_event_series`) editable in `wp-admin` and applied across public `/event/` listings.
