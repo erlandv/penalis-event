@@ -56,9 +56,10 @@ Vite — with no external SaaS backend and no React runtime overhead.
 - **Centralized `wp-admin` Console (`Penalis Event`)** — Manage **Segmen
   Event**, **Fragmen** (including **Ulasan** & **Dokumentasi** links for
   finished events), participant search/filter, manual check-in, capacity-releasing
-  cancellation, formula-safe UTF-8 CSV export, and a 2-column vertical sidebar
+  cancellation, formula-safe UTF-8 CSV export, a 2-column vertical sidebar
   **Pengaturan** console (**Umum & Brand**, **Dukung Penalis**, **Registrasi &
-  Fragmen**, **Keamanan & Data**).
+  Fragmen**, **Keamanan & Data**), and a **Penalis Event — Agenda & Peserta**
+  WP Dashboard widget on `/wp-admin/index.php`.
 - **Concurrency, Cache & Proxy Safety** — Per-edition MySQL advisory lock
   (`GET_LOCK`) + transaction `SELECT ... FOR UPDATE` preventing last-seat
   overbooking and active phone duplicates; atomic conditional `UPDATE` check-in;

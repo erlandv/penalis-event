@@ -34,7 +34,7 @@ penalis-event/
 │   ├── class-repository.php           CRUD & atomic transactional operations (GET_LOCK + FOR UPDATE)
 │   ├── class-rest-api.php             /wp-json/penalis-event/v1/register & /checkin endpoints
 │   ├── class-frontend.php             /event/* rewrite rules, router, OG/noindex meta, Vite manifest loader
-│   └── class-admin.php                wp-admin console (Semua Event, Segmen Event, Scanner Check-in, Pengaturan)
+│   └── class-admin.php                wp-admin console (Semua Event, Segmen Event, Scanner Check-in, Pengaturan) + WP Dashboard widget
 ├── src/
 │   ├── ticket.ts                      E-Ticket QR canvas, dynamic-height PNG renderer, copy link & Share Card trigger
 │   ├── share-card.ts                  QR-free Story (9:16) & Feed (1:1) Canvas 2D generator + custom Canva template
