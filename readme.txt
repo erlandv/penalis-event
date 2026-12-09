@@ -3,7 +3,7 @@ Contributors: penalis
 Tags: events, registration, tickets, qr-code, check-in, community
 Requires at least: 6.0
 Requires PHP: 8.2
-Stable tag: 1.2.1
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,10 @@ No. Registration acquires a per-edition MySQL advisory lock (`GET_LOCK`) and exe
 By default, uninstalling the plugin preserves all database tables and settings so participant histories are never lost accidentally. Data removal on uninstall is strictly opt-in under **Penalis Event → Pengaturan → Keamanan & Data**.
 
 == Changelog ==
+
+= 1.3.0 =
+* Feature: Add the **Penalis Event — Agenda & Peserta** WP Dashboard widget on `/wp-admin/index.php` (`Penalis_Event_Admin::register_dashboard_widget()`) for administrators and editors, highlighting up to 2 open/upcoming editions with status badges, quota progress bars, check-in counts, and quick links to **Semua Event**, **Segmen Event**, and **Scanner Check-in**.
+* Improvement: Switch the top-level admin menu icon from `dashicons-tickets-alt` to `dashicons-calendar-alt` so WordPress 7.2 renders the modern outline `core-admin/calendar` icon consistently alongside core menus.
 
 = 1.2.1 =
 * Polish: Align public `.penalis-event-root` outer padding, `.pe-container` max-width (`calc(var(--pn-site-width, 1280px) - (var(--pn-gutter, 24px) * 2))`), and outer container border (`var(--pn-border, var(--penalis-border))`) with the Penalis Theme floating header and card surfaces across desktop and mobile.
