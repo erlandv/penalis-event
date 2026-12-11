@@ -84,7 +84,7 @@ Vite — with no external SaaS backend and no React runtime overhead.
 ### Option A: Install from a Release ZIP
 
 1. Download `penalis-event-<version>.zip` from
-   [GitHub Releases](https://github.com/erlandv/penalis-event/releases).
+   [GitHub Releases](https://github.com/penalis/penalis-event/releases).
 2. In WordPress Admin, go to **Plugins → Add New → Upload Plugin**, upload the
    ZIP, and activate **Penalis Event**.
 3. Visit **Settings → Permalinks** and click **Save Changes** once.
@@ -94,7 +94,7 @@ Vite — with no external SaaS backend and no React runtime overhead.
 ### Option B: Build from Source
 
 ```bash
-git clone https://github.com/erlandv/penalis-event.git
+git clone https://github.com/penalis/penalis-event.git
 cd penalis-event
 
 npm ci

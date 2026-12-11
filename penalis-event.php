@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Penalis Event
- * Plugin URI:        https://github.com/erlandv/penalis-event
+ * Plugin URI:        https://github.com/penalis/penalis-event
  * Description:       Offline community event registration, instant QR digital tickets, and venue check-in console for Penalis.
  * Version:           1.3.0
  * Requires at least: 6.0
